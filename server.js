@@ -60,6 +60,8 @@ const REGLES_TOTO = require('./public/regles-toto.js');
 
 if (!fs.existsSync(ACCOUNTS_DIR)) fs.mkdirSync(ACCOUNTS_DIR, { recursive: true });
 
+// Une photo d'exercice pese plus lourd que du texte : cette route accepte jusqu'a 4 Mo
+app.use('/api/photo', express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -118,7 +120,7 @@ app.use(['/api/chat', '/api/quiz', '/api/fiche'], (req, res, next) => {
   next();
 });
 
-app.use(['/api/chat', '/api/quiz', '/api/fiche', '/api/video-search', '/api/demande-claude', '/api/revue-toto'], (req, res, next) => {
+app.use(['/api/chat', '/api/quiz', '/api/fiche', '/api/video-search', '/api/demande-claude', '/api/revue-toto', '/api/photo'], (req, res, next) => {
   const now = Date.now();
   if (now - aiDayStart > 86400000) { aiDayStart = now; aiDayCount = 0; }
   if (aiDayCount >= AI_LIMIT_PER_DAY) {
@@ -469,6 +471,43 @@ function conversationContext(history) {
   }
   return lines.length ? `Conversation juste avant (pour bien comprendre la question) :\n${lines.join('\n')}\n\n` : '';
 }
+
+// ============ Photo d'exercice ============
+// L'eleve envoie la photo de son exercice : Claude la lit et l'aide etape par etape, sans donner la reponse.
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_INSTRUCTION = `
+
+L'ELEVE A ENVOYE UNE PHOTO DE SON EXERCICE.
+- Lis l'exercice sur la photo et dis en une phrase ce que tu as compris de la consigne.
+- Si la photo est floue, coupee ou illisible, dis-le gentiment et demande-lui de la reprendre de plus pres, bien a plat et avec de la lumiere.
+- Si la photo ne montre pas un exercice d'ecole, dis-le gentiment et ramene-le vers ses devoirs.
+- Aide-le a faire l'exercice LUI-MEME, une etape a la fois, avec une question ou un indice. Ne donne jamais la reponse finale.
+- Au tableau, ecris la consigne en tres court.`;
+
+app.post('/api/photo', async (req, res) => {
+  if (!API_KEY) return res.status(500).json({ error: 'Le prof Claude n\'est pas disponible (pas de cle API).' });
+  if (settings.mode === 'toto') return res.status(403).json({ error: 'photoNeedsClaude' });
+  const { image, mediaType, grade, subject, language, history } = req.body || {};
+  if (typeof image !== 'string' || image.length < 100 || image.length > 5500000 || !PHOTO_TYPES.includes(mediaType)) {
+    return res.status(400).json({ error: 'Photo invalide.' });
+  }
+  try {
+    const system = buildSystemPrompt(grade, subject, language) + PHOTO_INSTRUCTION;
+    const rawText = await callClaude(system, [{
+      role: 'user',
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: mediaType, data: image } },
+        { type: 'text', text: `${conversationContext(history)}Voici la photo de mon exercice. Aide-moi à le faire.` },
+      ],
+    }], 800);
+    let parsed;
+    try { parsed = JSON.parse(rawText); } catch { parsed = { reponse: rawText, tableau: null }; }
+    res.json(parsed);
+  } catch (err) {
+    console.error(err);
+    res.status(502).json({ error: "L'IA n'a pas pu lire la photo pour le moment." });
+  }
+});
 
 // Matiere "Mes devoirs" : l'eleve donne la consigne de son devoir
 const HOMEWORK_INSTRUCTION = `

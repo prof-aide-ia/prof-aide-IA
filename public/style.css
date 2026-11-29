@@ -1634,3 +1634,6 @@ canvas#tableau {
 .admin-review { border-left: 4px solid #1f9d55; background: #f6fff9; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.82em; color: #4a4a5a; }
 .admin-review.fixed { border-left-color: #e8590c; background: #fff8f2; }
 .admin-review p { margin: 0 0 4px; }
+
+/* Bouton photo d'exercice */
+.photo-btn { padding: 10px 12px; font-size: 1.1em; background: #ff9a3c; }
