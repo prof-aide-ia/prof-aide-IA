@@ -12,12 +12,14 @@
 <link rel="icon" type="image/png" href="icone-prof-aide-ia.png">
 <link rel="apple-touch-icon" href="icone-prof-aide-ia.png">
 <link rel="stylesheet" href="style.css">
+<script>try { if (localStorage.getItem("profAideIA.theme") === "nuit") document.documentElement.classList.add("dark"); } catch (e) {}</script>
 </head>
 <body>
   <div class="app">
 
     <button class="account-btn admin-top-btn" id="adminTopBtn" style="display:none">🛠️ Admin</button>
     <button class="account-btn" id="accountOpenBtn">👤 <span id="accountBtnLabel" data-i18n="accountBtnDefault">Se connecter à ton compte</span></button>
+    <button class="language-btn theme-btn" id="themeBtn" type="button" data-i18n-title="themeBtn" title="Mode nuit">🌙</button>
     <button class="language-btn" id="languageOpenBtn">🌐 <span id="languageBtnLabel">Français</span></button>
 
     <!-- Etape 1 : choix du professeur -->
@@ -428,6 +430,7 @@
             <button id="accountEmailSaveBtn" class="account-link" data-i18n="accountEmailSave">Enregistrer le mail de mon parent</button>
           </div>
           <div class="account-brain" id="accountBrain"></div>
+          <div class="account-badges" id="accountBadges"></div>
           <div id="adminPanel" class="admin-panel" style="display:none">
             <button id="adminOpenBtn" class="quiz-result-btn admin-open-btn">🛠️ Espace admin</button>
             <div id="adminContent" style="display:none">
@@ -465,6 +468,7 @@
     </div>
   </div>
 
+  <div class="badge-toast" id="badgeToast" style="display:none"></div>
   <script src="brain.js"></script>
   <!-- Le savoir de Mon IA (une matiere par fichier, tu peux en ajouter) -->
   <script src="savoir/sciences.js"></script>

@@ -1276,7 +1276,8 @@ function cleanBrain(brain) {
     const recent = Array.isArray(s.recent) ? s.recent.filter((r) => Number.isFinite(r) && r >= 0 && r <= 1).slice(-3) : [];
     subjects[name] = { theta: Math.max(-4, Math.min(4, s.theta)), n: count(s.n), videos: count(s.videos), questions: count(s.questions), recent };
   }
-  return { subjects };
+  const badges = Array.isArray(brain.badges) ? brain.badges.filter((b) => typeof b === 'string' && b.length <= 30).slice(0, 30) : [];
+  return { subjects, badges, perfect: brain.perfect === true };
 }
 
 app.post('/api/account/brain', safe(async (req, res) => {

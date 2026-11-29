@@ -25,7 +25,11 @@
   }
 
   function create(saved) {
-    const brain = { subjects: {} };
+    const brain = { subjects: {}, badges: [], perfect: false };
+    if (saved && typeof saved === 'object') {
+      if (Array.isArray(saved.badges)) brain.badges = saved.badges.filter((b) => typeof b === 'string').slice(0, 30);
+      brain.perfect = saved.perfect === true;
+    }
     if (saved && typeof saved === 'object' && saved.subjects && typeof saved.subjects === 'object') {
       for (const [name, s] of Object.entries(saved.subjects)) {
         if (s && Number.isFinite(s.theta) && Number.isFinite(s.n)) {
@@ -105,6 +109,29 @@
   function endQuiz(brain, subject, correct, total) {
     const s = subjectState(brain, subject);
     s.recent = [...(s.recent || []), total > 0 ? correct / total : 0].slice(-3);
+    if (total > 0 && correct === total) brain.perfect = true;
+  }
+
+  // ---------- Badges : des recompenses a collectionner en travaillant ----------
+  const BADGES = [
+    { id: 'premier-quiz', emoji: '🎯', ok: (b, t) => t.answers >= 10 },
+    { id: 'quiz-parfait', emoji: '💯', ok: (b) => b.perfect === true },
+    { id: 'curieux', emoji: '💬', ok: (b, t) => t.questions >= 10 },
+    { id: 'cinephile', emoji: '🎬', ok: (b, t) => t.videos >= 5 },
+    { id: 'travailleur', emoji: '💪', ok: (b, t) => t.answers >= 100 },
+    { id: 'expert', emoji: '🏆', ok: (b) => Object.values(b.subjects).some((s) => s.n >= 20 && sigmoid(s.theta) >= 0.8) },
+    { id: 'polyvalent', emoji: '🌍', ok: (b) => Object.values(b.subjects).filter((s) => s.n >= 3).length >= 3 },
+  ];
+  // Donne les badges gagnes ; renvoie seulement les nouveaux (pour feliciter l'eleve)
+  function checkBadges(brain) {
+    if (!Array.isArray(brain.badges)) brain.badges = [];
+    const t = totals(brain);
+    t.answers = Object.values(brain.subjects).reduce((sum, s) => sum + (s.n || 0), 0);
+    const fresh = [];
+    for (const badge of BADGES) {
+      if (!brain.badges.includes(badge.id) && badge.ok(brain, t)) { brain.badges.push(badge.id); fresh.push(badge.id); }
+    }
+    return fresh;
   }
 
   // Livre du bon prof, chapitre 6 : feliciter l'effort, et rassurer quand ca n'a pas marche
@@ -165,7 +192,7 @@
       .sort((a, b) => b.mastery - a.mastery);
   }
 
-  const MiniIA = { LEVELS, PARAMS, create, predict, record, activity, totals, profile, endQuiz, encouragement, setPrior, chooseLevel, mastery, weakest, summary, questionDifficulty };
+  const MiniIA = { LEVELS, PARAMS, create, predict, record, activity, totals, profile, endQuiz, encouragement, setPrior, checkBadges, BADGES, chooseLevel, mastery, weakest, summary, questionDifficulty };
   if (typeof module !== 'undefined' && module.exports) module.exports = MiniIA;
   else root.MiniIA = MiniIA;
 })(typeof window !== 'undefined' ? window : globalThis);

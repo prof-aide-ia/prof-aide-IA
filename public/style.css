@@ -1637,3 +1637,17 @@ canvas#tableau {
 
 /* Bouton photo d'exercice */
 .photo-btn { padding: 10px 12px; font-size: 1.1em; background: #ff9a3c; }
+
+/* Badges */
+.account-badges { margin: 4px 0 16px; }
+.badge-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge-item { padding: 6px 10px; border-radius: 999px; font-size: 0.8em; background: #f0eff5; color: #a0a0b0; filter: grayscale(1); }
+.badge-item.earned { background: #fff4d1; color: #6b4e00; font-weight: 700; filter: none; box-shadow: 0 2px 6px rgba(255, 190, 0, 0.3); }
+.badge-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 400; background: linear-gradient(135deg, #ffd23f, #ff9a3c); color: #3b2a00; font-weight: 800; padding: 12px 20px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); max-width: calc(100% - 32px); text-align: center; }
+
+/* ============ Mode nuit ============
+   On inverse les couleurs de toute la page (le blanc devient sombre), puis on remet dans leurs vraies
+   couleurs ce qui doit le rester : photos, logo, videos, tableau et jeux. */
+.theme-btn { left: 120px; padding: 8px 12px; }
+html.dark { filter: invert(1) hue-rotate(180deg); background: #000; }
+html.dark img, html.dark video, html.dark iframe, html.dark canvas, html.dark .badge-toast { filter: invert(1) hue-rotate(180deg); }
