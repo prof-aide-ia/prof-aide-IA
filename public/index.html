@@ -412,6 +412,12 @@
             <button id="placementNoBtn" class="account-link" data-i18n="testNo">Non merci, plus tard</button>
           </div>
           <p class="account-text">⭐ <span id="accountLoggedStars">0</span> <span data-i18n="accountStarsSaved">étoiles sauvegardées</span></p>
+          <div class="account-email-box idea-box">
+            <p class="account-brain-title" data-i18n="ideaTitle">💡 J'ai une idée pour améliorer le site</p>
+            <textarea id="ideaInput" class="ville-username-input idea-input" maxlength="600" rows="3" data-i18n-placeholder="ideaPlaceholder" placeholder="Écris ton idée ici..."></textarea>
+            <p class="account-error" id="ideaMsg" style="display:none"></p>
+            <button id="ideaSendBtn" class="account-link" data-i18n="ideaSend">Envoyer mon idée</button>
+          </div>
           <div class="account-email-box">
             <p class="account-text" id="accountEmailStatus"></p>
             <input type="email" id="accountEmailInput" class="ville-username-input" maxlength="200" autocomplete="email" placeholder="parent@exemple.fr">
@@ -428,6 +434,10 @@
               <p class="account-brain-title">🧠 Version de Claude</p>
               <select id="adminModelSelect" class="ville-username-input admin-select"></select>
               <p class="account-text admin-hint" id="adminSettingsMsg"></p>
+              <p class="account-brain-title">🔍 Ce que Toto a répondu et ce que Claude a vérifié</p>
+              <div id="adminReviews" class="admin-reviews"></div>
+              <p class="account-brain-title">💡 Idées des joueurs</p>
+              <div id="adminIdeas" class="admin-stats"></div>
               <p class="account-brain-title">📊 Statistiques</p>
               <div id="adminStats" class="admin-stats"></div>
               <p class="account-brain-title">🛠️ Tous les comptes</p>

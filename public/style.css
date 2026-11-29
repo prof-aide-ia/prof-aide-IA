@@ -1627,3 +1627,10 @@ canvas#tableau {
 /* Petit test de niveau propose apres la creation du compte */
 .placement-box { margin: 0 0 16px; padding: 14px; border-radius: 14px; background: #f1edff; border: 2px solid #ddd3ff; }
 .placement-box .quiz-result-btn { margin-bottom: 4px; }
+
+/* Boite a idees et verifications de Claude (admin) */
+.idea-input { resize: vertical; min-height: 64px; font-family: inherit; }
+.admin-reviews { max-height: 320px; overflow-y: auto; margin-bottom: 12px; }
+.admin-review { border-left: 4px solid #1f9d55; background: #f6fff9; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.82em; color: #4a4a5a; }
+.admin-review.fixed { border-left-color: #e8590c; background: #fff8f2; }
+.admin-review p { margin: 0 0 4px; }

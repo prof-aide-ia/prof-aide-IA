@@ -109,12 +109,12 @@ app.get('/savoir/appris.js', async (req, res) => {
 
 // Le site demande au demarrage qui fait le prof : Claude ou Mon IA
 app.get('/api/config', (req, res) => {
-  res.json({ monIAPartout: totoEverywhere() });
+  res.json({ monIAPartout: totoEverywhere(), claudeHelp: settings.mode !== 'toto' });
 });
 
 // Quand Mon IA remplace Claude, on n'appelle plus jamais Claude (le credit ne bouge plus)
 app.use(['/api/chat', '/api/quiz', '/api/fiche'], (req, res, next) => {
-  if (totoEverywhere()) return res.status(403).json({ error: 'Mon IA remplace Claude sur ce site.' });
+  if (totoEverywhere() && !(req.body && req.body.devoirs && settings.mode !== 'toto')) return res.status(403).json({ error: 'Mon IA remplace Claude sur ce site.' });
   next();
 });
 
@@ -377,13 +377,13 @@ app.post('/api/chat', async (req, res) => {
     return res.status(500).json({ error: "Cle API manquante. Configure ANTHROPIC_API_KEY dans le fichier .env du serveur." });
   }
 
-  const { messages, grade, subject, language, profile, interro } = req.body;
+  const { messages, grade, subject, language, profile, interro, devoirs } = req.body;
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'messages manquant ou invalide' });
   }
 
   try {
-    const system = buildSystemPrompt(grade, subject, language) + profileInstruction(profile) + (interro ? INTERRO_INSTRUCTION : '');
+    const system = buildSystemPrompt(grade, subject, language) + profileInstruction(profile) + (interro ? INTERRO_INSTRUCTION : '') + (devoirs ? HOMEWORK_INSTRUCTION : '');
     const rawText = await callClaude(system, messages, 700);
 
     let parsed;
@@ -408,7 +408,7 @@ app.post('/api/chat', async (req, res) => {
 const CONSEILS_KEY = '_conseils_toto';
 app.post('/api/revue-toto', async (req, res) => {
   if (settings.mode === 'toto' || !API_KEY) return res.json({ skip: true });
-  const { question, reponse, notion, grade, subject } = req.body || {};
+  const { question, reponse, notion, grade, subject, history } = req.body || {};
   if (typeof question !== 'string' || typeof reponse !== 'string' || !notion || !Array.isArray(notion.mots) || !notion.mots.length) {
     return res.json({ skip: true });
   }
@@ -421,14 +421,15 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
 - si la réponse de Toto est déjà bonne : {"bonne": true, "conseil": "en une phrase, ce que Toto aurait pu ajouter ou mieux faire"}
 - sinon : {"bonne": false, "meme_sujet": true si Toto parlait bien du sujet de la question mais s'est trompé ou a mal expliqué / false s'il a répondu à côté (sur un autre sujet), "mots": ["3 à 6 mots-clés en minuscules sans accents qui décrivent le sujet de la QUESTION"], "conseil": "en une phrase, ce que Toto aurait dû faire", "texte": "la bonne explication de ce que l'élève a demandé, en 1 à 3 phrases", "exemple": "un exemple concret de la vie de tous les jours", "astuce": "une astuce pour retenir", "tableau": "résumé de 60 caractères maximum"}`;
   try {
-    const raw = await callClaude(system, [{ role: 'user', content: `Question de l'élève : ${q}\n\nRéponse de Toto : ${reponse.slice(0, 1200)}` }], 600);
+    const raw = await callClaude(system, [{ role: 'user', content: `${conversationContext(history)}Question de l'élève : ${q}\n\nRéponse de Toto : ${reponse.slice(0, 1200)}` }], 600);
     const r = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
     const clean = (s, max) => (typeof s === 'string' && s.trim() ? s.trim().slice(0, max) : undefined);
     const today = new Date().toISOString().slice(0, 10);
     const conseil = clean(r.conseil, 300);
-    if (conseil) {
+    {
       const saved = (await readAccount(CONSEILS_KEY)) || {};
-      const list = [...(Array.isArray(saved.list) ? saved.list : []), { date: today, question: q, conseil }].slice(-200);
+      const entry = { date: today, question: q, reponse: reponse.slice(0, 600), bonne: r.bonne !== false, conseil, correction: r.bonne === false ? clean(r.texte, 600) : undefined };
+      const list = [...(Array.isArray(saved.list) ? saved.list : []), entry].slice(-200);
       await writeAccount({ key: CONSEILS_KEY, list });
     }
     if (r.bonne !== false || !clean(r.texte, 600)) return res.json({ bonne: true, conseil });
@@ -456,12 +457,36 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
   }
 });
 
+// Les messages juste avant la question, en texte court, pour que Claude comprenne "et pourquoi ?" ou "et ca ?"
+function conversationContext(history) {
+  if (!Array.isArray(history)) return '';
+  const lines = [];
+  for (const m of history.slice(-6)) {
+    if (!m || typeof m.content !== 'string') continue;
+    let text = m.content;
+    if (m.role === 'assistant') { try { text = JSON.parse(text).reponse || text; } catch { /* texte simple */ } }
+    lines.push(`${m.role === 'user' ? 'Élève' : 'Prof'} : ${String(text).replace(/\s+/g, ' ').slice(0, 300)}`);
+  }
+  return lines.length ? `Conversation juste avant (pour bien comprendre la question) :\n${lines.join('\n')}\n\n` : '';
+}
+
+// Matiere "Mes devoirs" : l'eleve donne la consigne de son devoir
+const HOMEWORK_INSTRUCTION = `
+
+MODE "MES DEVOIRS" : l'eleve va te donner la consigne d'un devoir (n'importe quelle matiere).
+- Si tu n'as pas encore la consigne, demande-lui de l'ecrire ou de la recopier.
+- Reformule la consigne en mots simples pour verifier que vous etes d'accord sur ce qu'il faut faire.
+- Aide-le a faire le devoir LUI-MEME, etape par etape : une seule etape a la fois, avec des questions et des indices.
+- Ne fais JAMAIS le devoir a sa place et ne donne jamais la reponse finale, meme s'il insiste.
+- Quand il a fini une etape, felicite son effort et passe a la suivante.`;
+
 app.post('/api/demande-claude', async (req, res) => {
   if (settings.mode === 'toto') {
     return res.json({ notion: { mots: [], texte: "Je ne connais pas encore la réponse à ça. Pose-moi une autre question sur tes cours, ou demande à ton professeur à l'école !" }, appris: false });
   }
   if (!API_KEY) return res.status(500).json({ error: 'Le prof Claude n\'est pas disponible (pas de cle API).' });
-  const { question, grade, subject, again } = req.body;
+  const { question, grade, subject, again, history } = req.body;
+  const contexte = conversationContext(history);
   if (typeof question !== 'string' || !question.trim()) return res.status(400).json({ error: 'question manquante' });
   const q = question.trim().slice(0, 300);
   // Les regles de Toto s'appliquent aussi ici : une question interdite n'est jamais envoyee a Claude
@@ -483,9 +508,9 @@ Si la question n'a rien a voir avec l'ecole ou n'est pas correcte, reponds {"hor
     // D'abord avec la recherche sur les sites fiables ; si la recherche n'est pas disponible, sans elle
     let raw, sources = [];
     try {
-      ({ text: raw, sources } = await callClaudeWeb(system, [{ role: 'user', content: q }], 1500));
+      ({ text: raw, sources } = await callClaudeWeb(system, [{ role: 'user', content: contexte + q }], 1500));
     } catch {
-      raw = await callClaude(system, [{ role: 'user', content: q }], 700);
+      raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 700);
     }
     let n;
     try { n = JSON.parse(raw); } catch { return res.status(502).json({ error: 'Reponse de Claude invalide.' }); }
@@ -635,6 +660,7 @@ Reponds UNIQUEMENT par un objet JSON : {"educatif": true ou false, "sport": true
 }
 
 async function isEducationalTopic(subject) {
+  if (subject === 'Mes devoirs') return true;
   return (await classifyTopic(subject)).educatif;
 }
 
@@ -1079,6 +1105,37 @@ app.post('/api/admin/settings', safe(async (req, res) => {
 }));
 
 // Statistiques (des chiffres seulement : aucun message d'eleve n'est garde ni montre)
+// Ce que Toto a repondu et ce que Claude a verifie (les 30 dernieres verifications)
+app.post('/api/admin/reviews', safe(async (req, res) => {
+  if (!(await checkAdmin(req, res))) return;
+  res.json({ reviews: (((await readAccount(CONSEILS_KEY)) || {}).list || []).slice(-30).reverse() });
+}));
+
+// Boite a idees : un joueur connecte propose une idee pour ameliorer le site
+const IDEAS_KEY = '_idees';
+const ideaHits = new Map();
+app.post('/api/account/idea', safe(async (req, res) => {
+  const { name, code, idea } = req.body || {};
+  const account = await checkLogin(name, code);
+  if (!account) return res.status(401).json({ error: 'errLogin' });
+  const text = typeof idea === 'string' ? idea.trim().slice(0, 600) : '';
+  if (text.length < 3) return res.status(400).json({ error: 'errMissing' });
+  const now = Date.now();
+  const hits = (ideaHits.get(account.key) || []).filter((t) => now - t < 3600000);
+  if (hits.length >= 5) return res.status(429).json({ error: 'errTooMany' });
+  hits.push(now);
+  ideaHits.set(account.key, hits);
+  const saved = (await readAccount(IDEAS_KEY)) || {};
+  const list = [...(Array.isArray(saved.list) ? saved.list : []), { date: new Date().toISOString().slice(0, 10), name: account.name, idea: text }].slice(-500);
+  await writeAccount({ key: IDEAS_KEY, list });
+  res.json({ ok: true });
+}));
+
+app.post('/api/admin/ideas', safe(async (req, res) => {
+  if (!(await checkAdmin(req, res))) return;
+  res.json({ ideas: (((await readAccount(IDEAS_KEY)) || {}).list || []).slice(-50).reverse() });
+}));
+
 app.post('/api/admin/stats', safe(async (req, res) => {
   if (!(await checkAdmin(req, res))) return;
   const accounts = (await listAccounts()).filter((a) => a && a.salt);
@@ -1096,7 +1153,7 @@ app.post('/api/admin/stats', safe(async (req, res) => {
     answers, videos, questions,
     topSubjects: Object.entries(bySubject).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count })),
     totoLearned: (await readAppris()).length,
-    conseils: (((await readAccount(CONSEILS_KEY)) || {}).list || []).slice(-3).reverse(),
+    conseils: (((await readAccount(CONSEILS_KEY)) || {}).list || []).filter((c) => c.conseil).slice(-3).reverse(),
   });
 }));
 
