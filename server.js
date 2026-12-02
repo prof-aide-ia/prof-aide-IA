@@ -1,3 +1,13 @@
+// YouTube renvoie de tres gros en-tetes : Node doit accepter des en-tetes plus grands que d'habitude,
+// sinon la recherche de videos echoue ("Header overflow"). Si le serveur a ete lance sans ce reglage,
+// il se relance tout seul avec.
+if (!process.execArgv.some((a) => a.startsWith('--max-http-header-size'))) {
+  const { spawn } = require('child_process');
+  const child = spawn(process.execPath, ['--max-http-header-size=81920', ...process.execArgv, __filename, ...process.argv.slice(2)], { stdio: 'inherit' });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+  child.on('exit', (code) => process.exit(code === null ? 1 : code));
+  return;
+}
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
