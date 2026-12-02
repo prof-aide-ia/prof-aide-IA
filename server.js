@@ -592,8 +592,11 @@ Si la question n'a rien a voir avec l'ecole ou n'est pas correcte, reponds {"hor
     } catch {
       raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 700);
     }
-    let n;
-    try { n = JSON.parse(raw); } catch { return res.status(502).json({ error: 'Reponse de Claude invalide.' }); }
+    // Avec la recherche internet, Claude ajoute parfois du texte autour du JSON : on prend juste le JSON
+    const lireJson = (t) => { try { const x = String(t || ''); return JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1)); } catch { return null; } };
+    let n = lireJson(raw);
+    if (!n || typeof n.texte !== 'string') { sources = []; n = lireJson(await callClaude(system, [{ role: 'user', content: contexte + q }], 700)); }
+    if (!n) return res.status(502).json({ error: 'Reponse de Claude invalide.' });
     // La source affichee doit etre une page fiable que Claude a VRAIMENT lue pendant sa recherche
     // (jamais une adresse qu'il aurait juste ecrite de memoire)
     const read = sources.filter((s) => isTrustedUrl(s.url));
