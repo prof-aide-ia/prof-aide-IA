@@ -20,7 +20,7 @@
   const trouver = (id) => {
     for (const c of CAT) for (const it of c.items) if (it[0] === id) return { c, it };
     const e = window.SkinsPool && SkinsPool.emoji(id);
-    return e ? { c: { cat: 'avatar' }, it: [id, e, 80] } : null;
+    return e ? { c: { cat: 'avatar' }, it: [id, e, id === 'ad-createur' ? 0 : 80] } : null;
   };
   // La vitrine qui change : 6 personnages du mois, 2 rares du jour (et les miens, pour toujours)
   function sectionsVitrine() {
@@ -31,11 +31,16 @@
     const jours = Math.ceil((finMois - now) / 86400000);
     const heures = 24 - now.getHours();
     const dejaVus = new Set([...v.mois, ...v.jour].map((x) => x[0]));
-    const miens = (etat.achetes || []).filter((id) => /^pe-/.test(id) && !dejaVus.has(id)).map((id) => [id, SkinsPool.emoji(id), 0]);
-    const out = [
+    const miens = (etat.achetes || []).filter((id) => /^(pe|no)-/.test(id) && !dejaVus.has(id)).map((id) => [id, SkinsPool.emoji(id), 0]);
+    const noel = SkinsPool.vitrineNoel();
+    const out = [];
+    if (noel) out.push({ cat: 'avatar', titre: '🎄 Boutique de Noël : seulement en décembre, elle change chaque jour !', items: noel, sans: true });
+    let admin = false; try { admin = Boolean(P() && P().estAdmin); } catch (e) {}
+    if (admin) out.push({ cat: 'avatar', titre: '👑 Rien que pour toi (créateur du site)', items: [['ad-createur', 'icone-prof-aide-ia.png', 0]], sans: true });
+    out.push(
       { cat: 'avatar', titre: '⚡ Personnages du jour : rares, ils partent dans ' + heures + ' h !', items: v.jour, sans: true },
       { cat: 'avatar', titre: '📅 Personnages du mois : ils partent dans ' + jours + ' jour(s)', items: v.mois, sans: true },
-    ];
+    );
     if (miens.length) out.push({ cat: 'avatar', titre: '🎒 Mes personnages (à moi pour toujours)', items: miens, sans: true });
     return out;
   }
@@ -108,6 +113,27 @@
   css.textContent = '#coursLangues .bq small{display:block;margin-top:4px}#coursLangues .bq-on{border-color:#58cc02;background:#eaffd9;box-shadow:0 4px 0 #58cc02}';
   document.head.appendChild(css);
   window.ouvrirBoutique = ouvrir;
+
+  // Espace admin : donner un skin a un joueur
+  window.chargerAdminSkins = function () {
+    const zone = document.getElementById('adminDonnerSkin');
+    if (!zone || !window.SkinsPool) return;
+    let choisi = null;
+    zone.innerHTML = '<input id="adSkinNom" class="ville-username-input" placeholder="Prénom du joueur" maxlength="30"><div id="adSkinGrille" style="display:flex;flex-wrap:wrap;gap:4px;max-height:220px;overflow:auto;margin:8px 0"></div><button class="admin-small-btn" id="adSkinGo">🎁 Donner ce skin</button><p class="account-text" id="adSkinMsg"></p>';
+    const g = zone.querySelector('#adSkinGrille');
+    for (const [id, v] of SkinsPool.tous()) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.style.cssText = 'border:2px solid #ddd;border-radius:10px;background:#fff;padding:2px;cursor:pointer;line-height:0';
+      bt.innerHTML = SkinsPool.html(v, 40);
+      bt.onclick = () => { g.querySelectorAll('button').forEach((x) => (x.style.borderColor = '#ddd')); bt.style.borderColor = '#58cc02'; choisi = id; };
+      g.appendChild(bt);
+    }
+    zone.querySelector('#adSkinGo').onclick = async () => {
+      const msg = zone.querySelector('#adSkinMsg'); const nom = zone.querySelector('#adSkinNom').value.trim();
+      if (!nom || !choisi) { msg.textContent = 'Écris un prénom et choisis un skin.'; return; }
+      const res = await P().adminPost('/api/admin/donner-skin', { target: nom, skin: choisi });
+      msg.textContent = res.ok ? '✅ Skin donné à ' + nom + ' !' : '❌ ' + (res.data.error || 'Erreur');
+    };
+  };
   setTimeout(() => syncServeur(false), 3000);
 
   const apres = document.getElementById('openClassementBtn') || document.getElementById('openGamesBtn');

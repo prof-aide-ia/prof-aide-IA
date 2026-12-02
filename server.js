@@ -1530,7 +1530,7 @@ const SKINS_OK = {
   balloons: { 'ba-crayon': 1, 'ba-arc': 1, 'ba-baguette': 1 },
 };
 const SkinsPool = require('./public/skins-pool.js');
-const skinExiste = (id) => Boolean(SkinsPool.emoji(id)) || Object.values(SKINS_OK).some((c) => Object.prototype.hasOwnProperty.call(c, id));
+const skinExiste = (id) => (Boolean(SkinsPool.emoji(id)) && id !== 'ad-createur') || Object.values(SKINS_OK).some((c) => Object.prototype.hasOwnProperty.call(c, id));
 const avatarDe = (a) => { const id = a.skins && a.skins.choix && a.skins.choix.avatar; return (id && (SKINS_OK.avatar[id] || SkinsPool.emoji(id))) || ''; };
 app.post('/api/account/skins', safe(async (req, res) => {
   const { name, code, achetes, choix } = req.body || {};
@@ -1541,7 +1541,8 @@ app.post('/api/account/skins', safe(async (req, res) => {
     if (Array.isArray(achetes)) sk.achetes = [...new Set([...(sk.achetes || []), ...achetes.filter((x) => typeof x === 'string' && skinExiste(x))])].slice(0, 100);
     if (choix && typeof choix === 'object') {
       const c = {};
-      for (const [cat, id] of Object.entries(choix)) if (SKINS_OK[cat] && (SKINS_OK[cat][id] || (cat === 'avatar' && SkinsPool.emoji(id))) && sk.achetes.includes(id)) c[cat] = id;
+      for (const [cat, id] of Object.entries(choix)) if (cat === 'avatar' && id === 'ad-createur' && isAdminAccount(account)) c[cat] = id;
+      else if (SKINS_OK[cat] && (SKINS_OK[cat][id] || (cat === 'avatar' && SkinsPool.emoji(id))) && sk.achetes.includes(id)) c[cat] = id;
       sk.choix = c;
     }
     account.skins = sk;
@@ -1568,6 +1569,18 @@ app.post('/api/account/visage', safe(async (req, res) => {
     account.visage = v; await writeAccount(account); classementCache.t = 0;
   }
   res.json({ visage: account.visage || null });
+}));
+// L'admin donne un skin a un joueur
+app.post('/api/admin/donner-skin', safe(async (req, res) => {
+  if (!(await checkAdmin(req, res))) return;
+  const skin = String((req.body || {}).skin || '');
+  if (!skinExiste(skin)) return res.status(400).json({ error: 'Skin inconnu.' });
+  const account = await adminTarget(req, res);
+  if (!account) return;
+  const sk = account.skins || { achetes: [], choix: {} };
+  if (!(sk.achetes || []).includes(skin)) sk.achetes = [...(sk.achetes || []), skin].slice(-200);
+  account.skins = sk; await writeAccount(account);
+  res.json({ ok: true });
 }));
 let classementCache = { t: 0, data: null };
 app.get('/api/classement', safe(async (req, res) => {

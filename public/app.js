@@ -653,6 +653,7 @@ async function loadAdminReviewsAndIdeas() {
 async function loadAdminList() {
   loadAdminReviewsAndIdeas();
   if (window.chargerAdminLangues) window.chargerAdminLangues();
+  if (window.chargerAdminSkins) window.chargerAdminSkins();
   loadAdminSettings();
   loadAdminStats();
   adminError.style.display = 'none';
@@ -4163,6 +4164,7 @@ window.ProfAide = {
   get classe() { return grade; },
   get compte() { return villeAccount ? villeAccount.name : null; },
   spendStars: (n) => spendStars(n),
+  get estAdmin() { return isAdmin(); },
 };
 
 })();
