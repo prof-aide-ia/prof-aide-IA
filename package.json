@@ -4,7 +4,7 @@
   "description": "Classe Virtuelle : un prof virtuel qui aide a faire ses devoirs sans donner la reponse.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node --max-http-header-size=81920 server.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
