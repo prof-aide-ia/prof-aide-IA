@@ -1483,10 +1483,32 @@ app.post('/api/account/stars', safe(async (req, res) => {
     }
     recent.push({ t: now, v: gain });
     account.gains = recent;
+    // Classement de la semaine : les etoiles gagnees cette semaine
+    const sem = semaineActuelle();
+    account.xp = { semaine: sem, v: (account.xp && account.xp.semaine === sem ? account.xp.v : 0) + gain };
   }
   account.stars = newStars;
   await writeAccount(account);
   res.json({ ok: true });
+}));
+
+// ============ Classement de la semaine (comme une ligue) ============
+// Lundi = nouvelle semaine, tout le monde repart a 0. On ne montre que le prenom, la classe et les etoiles.
+function semaineActuelle() {
+  const d = new Date(); const lundi = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)));
+  return lundi.toISOString().slice(0, 10);
+}
+let classementCache = { t: 0, data: null };
+app.get('/api/classement', safe(async (req, res) => {
+  if (!classementCache.data || Date.now() - classementCache.t > 60000) {
+    const sem = semaineActuelle();
+    const list = (await listAccounts())
+      .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
+      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v }))
+      .sort((x, y) => y.xp - x.xp).slice(0, 50);
+    classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
+  }
+  res.json(classementCache.data);
 }));
 
 // Ce que la mini-IA de progression a appris sur l'eleve (niveau estime par matiere)

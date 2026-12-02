@@ -57,6 +57,60 @@
   #coursLangues .cl-speak{font-size:2.5em;border:none;background:#1cb0f6;color:#fff;border-radius:20px;padding:14px 26px;box-shadow:0 5px 0 #1899d6}
   #coursLangues .cl-info{background:#fff;border-radius:14px;padding:12px;margin:10px 0;border:2px solid #d5dbea}
   body.dark-mode #coursLangues{background:#131f24;color:#eee}
+  /* ---- Style facon appli ---- */
+  #coursLangues{background:linear-gradient(180deg,#eef6ff 0%,#f7fbff 100%)}
+  #coursLangues .cl-top h2{font-weight:800;letter-spacing:.3px}
+  #coursLangues .cl-node{display:flex;flex-direction:column;align-items:center}
+  #coursLangues .cl-node .cl-lbl{margin-top:12px;background:rgba(255,255,255,.8);padding:2px 10px;border-radius:10px}
+  body.dark-mode #coursLangues .cl-node .cl-lbl{background:rgba(0,0,0,.3)}
+  #coursLangues .cl-step{transition:transform .12s,box-shadow .12s;position:relative}
+  #coursLangues .cl-step:not(.lock):not(.soon):hover{transform:translateY(-3px)}
+  #coursLangues .cl-step:not(.lock):not(.soon):active{transform:translateY(4px);box-shadow:0 2px 0 #46a302}
+  #coursLangues .cl-step.cur{animation:clPulse 1.6s infinite;width:92px;height:92px;font-size:2em}
+  #coursLangues .cl-start{background:#fff;color:#58cc02;font-weight:900;border:2px solid #d5dbea;border-radius:12px;padding:6px 12px;margin-bottom:8px;animation:clBob 1.4s ease-in-out infinite;font-size:.85em;letter-spacing:1px}
+  @keyframes clPulse{0%,100%{box-shadow:0 6px 0 #46a302,0 0 0 0 rgba(88,204,2,.5)}50%{box-shadow:0 6px 0 #46a302,0 0 0 14px rgba(88,204,2,0)}}
+  @keyframes clBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  #coursLangues .cl-banner{width:100%;box-sizing:border-box;background:linear-gradient(135deg,#58cc02,#2fa84f);color:#fff;border-radius:18px;padding:14px 16px;margin:10px 0;box-shadow:0 5px 0 #3a9a1a;font-size:1.05em}
+  #coursLangues .cl-banner.b2{background:linear-gradient(135deg,#1cb0f6,#7b5cff);box-shadow:0 5px 0 #4a63c9}
+  #coursLangues .cl-banner.b3{background:linear-gradient(135deg,#ff9600,#ff4b4b);box-shadow:0 5px 0 #c9542b}
+  #coursLangues .cl-bar{height:16px;box-shadow:inset 0 2px 0 rgba(0,0,0,.06)}
+  #coursLangues .cl-bar i{background:linear-gradient(180deg,#7be03a,#58cc02);border-radius:8px;position:relative}
+  #coursLangues .cl-bar i::after{content:'';position:absolute;left:8px;right:8px;top:3px;height:4px;border-radius:4px;background:rgba(255,255,255,.45)}
+  #coursLangues .cl-q{font-size:1.45em;font-weight:800}
+  #coursLangues .cl-opt{transition:transform .1s,border-color .1s,background .1s}
+  #coursLangues .cl-opt:hover:not(:disabled){border-color:#1cb0f6;background:#f2fbff}
+  #coursLangues .cl-opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #d5dbea}
+  #coursLangues .cl-opt.ok{animation:clPop .35s}
+  #coursLangues .cl-opt.ko{animation:clShake .35s}
+  @keyframes clPop{50%{transform:scale(1.06)}}
+  @keyframes clShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #coursLangues .cl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9100;padding:16px 16px 22px;animation:clUp .25s ease-out;box-shadow:0 -4px 20px rgba(0,0,0,.12)}
+  #coursLangues .cl-sheet.ok{background:#d7ffb8}
+  #coursLangues .cl-sheet.ko{background:#ffdfe0}
+  #coursLangues .cl-sheet > div{max-width:560px;margin:0 auto}
+  #coursLangues .cl-sheet .cl-msg{margin:0;padding:0;background:none;font-size:1.15em}
+  #coursLangues .cl-sheet.ko .cl-go{background:#ff4b4b;box-shadow:0 4px 0 #d33131}
+  #coursLangues .cl-box{padding-bottom:170px}
+  @keyframes clUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  #coursLangues .cl-card{transition:transform .12s}
+  #coursLangues .cl-card:hover{transform:translateY(-3px);border-color:#58cc02}
+  #coursLangues .cl-go:active{transform:translateY(3px);box-shadow:none}
+  #coursLangues .cl-podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0}
+  #coursLangues .cl-pod{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:.95em}
+  #coursLangues .cl-socle{width:100%;border-radius:12px 12px 0 0;background:#ffc800;color:#fff;font-size:2em;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #d9a800}
+  #coursLangues .cl-pod1 .cl-socle{height:110px}
+  #coursLangues .cl-pod2 .cl-socle{height:80px;background:#c0c8d6;box-shadow:0 5px 0 #9aa3b3}
+  #coursLangues .cl-pod3 .cl-socle{height:60px;background:#e0a06a;box-shadow:0 5px 0 #b57a45}
+  #coursLangues .cl-av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1cb0f6,#7b5cff);color:#fff;font-weight:900;font-size:1.4em;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+  #coursLangues .cl-av.small{width:36px;height:36px;font-size:1em}
+  #coursLangues .cl-rank{background:#fff;border-radius:18px;border:2px solid #d5dbea;overflow:hidden}
+  #coursLangues .cl-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #eef1f7}
+  #coursLangues .cl-row.up .cl-n{color:#58cc02}
+  #coursLangues .cl-row.me{background:#ddf4ff;font-weight:bold}
+  #coursLangues .cl-n{width:26px;font-weight:900;text-align:center}
+  #coursLangues .cl-nm{flex:1}
+  body.dark-mode #coursLangues{background:#131f24}
+  body.dark-mode #coursLangues .cl-rank,body.dark-mode #coursLangues .cl-info{background:#1d2b33;color:#eee;border-color:#37464f}
   `;
   document.head.appendChild(css);
 
@@ -109,7 +163,8 @@
     for (let i = 0; i < TOTAL; i++) {
       const cls = i < n ? 'done' : i === n ? '' : i < ouv ? 'lock' : 'soon';
       const ic = cls === 'done' ? '⭐' : cls === '' ? ((STATIC[l] && STATIC[l].lecons[i] && STATIC[l].lecons[i].emoji) || '▶') : cls === 'lock' ? '🔒' : '⏳';
-      html += `<button class="cl-step ${cls}" data-i="${i}" ${cls === 'lock' || cls === 'soon' ? 'disabled' : ''}>${ic}</button><div class="cl-lbl">${i + 1}. ${esc(titre(l, i))}${cls === 'soon' ? '<br><small>bientôt</small>' : ''}</div>`;
+      if (i % 10 === 0) html += `<div class="cl-banner ${['', 'b2', 'b3'][(i / 10) % 3]}"><b>Unité ${i / 10 + 1}</b> · leçons ${i + 1} à ${i + 10}</div>`;
+      html += `<div class="cl-node" style="transform:translateX(${Math.round(Math.sin(i * 0.9) * 70)}px)">${cls === '' ? '<div class="cl-start">COMMENCER</div>' : ''}<button class="cl-step ${cls} ${cls === '' ? 'cur' : ''}" data-i="${i}" ${cls === 'lock' || cls === 'soon' ? 'disabled' : ''}>${ic}</button><div class="cl-lbl">${i + 1}. ${esc(titre(l, i))}${cls === 'soon' ? '<br><small>bientôt</small>' : ''}</div></div>`;
     }
     B().innerHTML = html + '</div>';
     wire(menu);
@@ -168,7 +223,7 @@
       go.className = 'cl-go'; go.textContent = 'Continuer';
       go.onclick = () => { i++; if (coeurs <= 0) return perdu(); if (i >= exos.length) return gagne(); show(); };
       B().querySelectorAll('.cl-opt, .cl-in, .cl-go, .cl-tile').forEach((e) => { e.disabled = true; });
-      B().appendChild(msg); B().appendChild(go);
+      const sheet = document.createElement('div'); sheet.className = 'cl-sheet ' + (ok ? 'ok' : 'ko'); const inner = document.createElement('div'); inner.append(msg, go); sheet.appendChild(inner); B().appendChild(sheet);
       if (dire !== false) speak(dire || bonne, voix);
     }
     function qcm(question, bonne, choix, m, extra, dire) {

@@ -4157,6 +4157,7 @@ window.ProfAide = {
   get miniIA() { return miniIA; },
   get matiere() { return subject && subject.label; },
   get classe() { return grade; },
+  get compte() { return villeAccount ? villeAccount.name : null; },
 };
 
 })();

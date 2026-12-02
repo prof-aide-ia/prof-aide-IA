@@ -59,7 +59,9 @@
       (window.texteSerie ? '<br>' + window.texteSerie() : '') + '</div><div class="cl-path">';
     plan.titres.forEach((t, i) => {
       const cls = i < n ? 'done' : i === n ? '' : 'lock';
-      html += `<button class="cl-step ${cls}" data-i="${i}" ${cls === 'lock' ? 'disabled' : ''}>${cls === 'done' ? '⭐' : cls === 'lock' ? '🔒' : esc(t.emoji)}</button><div class="cl-lbl">${i + 1}. ${esc(t.titre)}</div>`;
+      if (i % 50 === 0) html += `<div class="cl-banner b2"><b>📗 Chapitre ${i / 50 + 1} / 10</b></div>`;
+      else if (i % 10 === 0) html += `<div class="cl-banner ${['', 'b3'][(i / 10) % 2]}"><b>Unité ${i / 10 + 1}</b> · leçons ${i + 1} à ${i + 10}</div>`;
+      html += `<div class="cl-node" style="transform:translateX(${Math.round(Math.sin(i * 0.9) * 70)}px)">${cls === '' ? '<div class="cl-start">COMMENCER</div>' : ''}<button class="cl-step ${cls} ${cls === '' ? 'cur' : ''}" data-i="${i}" ${cls === 'lock' ? 'disabled' : ''}>${cls === 'done' ? '⭐' : cls === 'lock' ? '🔒' : esc(t.emoji)}</button><div class="cl-lbl">${i + 1}. ${esc(t.titre)}</div></div>`;
     });
     B().innerHTML = html + '</div>';
     wire();
@@ -103,7 +105,7 @@
           msg.textContent = (ok ? '✅ Bravo ! ' : '❌ Pas tout à fait. ') + (q.pourquoi || '');
           const go = document.createElement('button'); go.className = 'cl-go'; go.textContent = 'Continuer';
           go.onclick = () => { i++; if (coeurs <= 0) return fin(false); if (i >= Q.length) return fin(true); show(); };
-          B().append(msg, go);
+          const sheet = document.createElement('div'); sheet.className = 'cl-sheet ' + (ok ? 'ok' : 'ko'); const inner = document.createElement('div'); inner.append(msg, go); sheet.appendChild(inner); B().appendChild(sheet);
         }));
       }
       function fin(reussi) {
