@@ -10,12 +10,15 @@
     bouche: ['Sourire', 'Grand sourire', 'Oh !', 'Langue', 'Petit sourire'],
     acc: ['Rien', 'Lunettes', 'Casquette', 'Couronne', 'Nœud', 'Taches de rousseur', 'Bandeau'],
   };
-  const DEF = { peau: 1, cheveux: 1, chevC: 1, yeux: 0, bouche: 0, acc: 0, fond: 0 };
-  const LIM = { peau: PEAU.length, cheveux: NOMS.cheveux.length, chevC: CHEV_C.length, yeux: NOMS.yeux.length, bouche: NOMS.bouche.length, acc: NOMS.acc.length, fond: FOND.length };
+  const DEF = { peau: 1, cheveux: 1, chevC: 1, yeux: 0, bouche: 0, acc: 0, fond: 0, dessin: 0 };
+  const LIM = { peau: PEAU.length, cheveux: NOMS.cheveux.length, chevC: CHEV_C.length, yeux: NOMS.yeux.length, bouche: NOMS.bouche.length, acc: NOMS.acc.length, fond: FOND.length, dessin: 51 };
   const propre = (v) => { const o = {}; for (const k of Object.keys(DEF)) { const n = Number(v && v[k]); o[k] = Number.isInteger(n) && n >= 0 && n < LIM[k] ? n : DEF[k]; } return o; };
 
   function svg(v, taille) {
-    v = propre(v); const c = CHEV_C[v.chevC]; const p = PEAU[v.peau];
+    v = propre(v);
+    // un visage dessine (50 visages faits avec ChatGPT)
+    if (v.dessin > 0) return `<img src="visages/visage-${v.dessin}.webp" alt="" width="${taille}" height="${taille}" style="border-radius:50%;display:block;object-fit:cover;background:#fff">`;
+    const c = CHEV_C[v.chevC]; const p = PEAU[v.peau];
     let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${taille}" height="${taille}" style="border-radius:50%;display:block"><rect width="100" height="100" fill="${FOND[v.fond]}"/>`;
     // cheveux derriere la tete
     if (v.cheveux === 2) s += `<path d="M22 50 Q20 92 30 95 L70 95 Q80 92 78 50 Z" fill="${c}"/>`;
@@ -62,21 +65,27 @@
   const get = () => { try { return propre(JSON.parse(localStorage.getItem('monVisage') || 'null') || DEF); } catch (e) { return { ...DEF }; } };
   let v = get();
   const P = () => window.ProfAide;
+  // Les accessoires et les visages dessines avec un chapeau s'achetent avec des etoiles
+  const prix = (k, i) => (k === 'acc' && i > 0 ? 30 : k === 'dessin' && i >= 41 ? 50 : 0);
+  let achats = []; try { achats = JSON.parse(localStorage.getItem('visageAchats') || '[]') || []; } catch (e) {}
+  const aMoi = (k, i) => prix(k, i) === 0 || achats.includes(k + '-' + i);
   const connecte = () => { try { return Boolean(P() && P().compte); } catch (e) { return false; } };
 
   function ligne(titre, cle, nb, rendu) {
     let h = `<h3 style="margin:16px 0 8px">${titre}</h3><div style="display:flex;flex-wrap:wrap;gap:8px">`;
-    for (let i = 0; i < nb; i++) h += `<button class="vs-opt ${v[cle] === i ? 'on' : ''}" data-k="${cle}" data-v="${i}">${rendu(i)}</button>`;
+    for (let i = 0; i < nb; i++) h += `<button class="vs-opt ${v[cle] === i ? 'on' : ''}" data-k="${cle}" data-v="${i}" style="position:relative">${rendu(i)}${aMoi(cle, i) ? '' : `<span class="vs-prix">${prix(cle, i)}⭐</span>`}</button>`;
     return h + '</div>';
   }
   const rond = (col) => `<span style="display:block;width:34px;height:34px;border-radius:50%;background:${col};border:2px solid rgba(0,0,0,.15)"></span>`;
-  const mini = (cle, i) => svg({ ...v, [cle]: i }, 48);
+  const mini = (cle, i) => svg({ ...v, dessin: 0, [cle]: i }, 48);
 
   function dessiner(msg) {
     B().innerHTML = `<div class="cl-top"><h2>😀 Mon visage</h2><button class="cl-close" data-x="1">✖</button></div>` +
       `<div style="display:flex;justify-content:center;margin:6px 0 4px"><div style="border-radius:50%;box-shadow:0 6px 0 #d5dbea">${svg(v, 160)}</div></div>` +
       '<p style="text-align:center"><button class="cl-go blue" id="vsHasard" style="width:auto;padding:10px 18px">🎲 Au hasard</button></p>' +
-      (msg ? `<div class="cl-msg ok">${msg}</div>` : '') +
+      (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
+      '<h3 style="margin:16px 0 8px">🖼️ Visages dessinés</h3><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto">' + Array.from({ length: 50 }, (_, k) => `<button class="vs-opt ${v.dessin === k + 1 ? 'on' : ''}" data-k="dessin" data-v="${k + 1}" style="position:relative"><img src="visages/visage-${k + 1}.webp" alt="" width="48" height="48" style="border-radius:12px">${aMoi('dessin', k + 1) ? '' : `<span class="vs-prix">${prix('dessin', k + 1)}⭐</span>`}</button>`).join('') + '</div>' +
+      `<h3 style="margin:16px 0 8px">✏️ Ou fabrique ton visage</h3>` + (v.dessin ? '<p><small>Clique sur une couleur ou une forme pour fabriquer ton propre visage.</small></p>' : '') +
       ligne('🎨 Couleur de peau', 'peau', PEAU.length, (i) => rond(PEAU[i])) +
       ligne('💇 Cheveux', 'cheveux', NOMS.cheveux.length, (i) => mini('cheveux', i)) +
       ligne('🖍️ Couleur des cheveux', 'chevC', CHEV_C.length, (i) => rond(CHEV_C[i])) +
@@ -87,8 +96,14 @@
       `<button class="cl-go" id="vsSave">💾 Garder mon visage</button>` +
       (connecte() ? '' : '<div class="cl-info">👤 Connecte-toi pour montrer ton visage sur le tableau d\'honneur.</div>');
     B().querySelector('[data-x]').onclick = () => { box.style.display = 'none'; };
-    B().querySelectorAll('.vs-opt').forEach((b) => (b.onclick = () => { v[b.dataset.k] = Number(b.dataset.v); dessiner(); }));
-    document.getElementById('vsHasard').onclick = () => { for (const k of Object.keys(LIM)) v[k] = Math.floor(Math.random() * LIM[k]); dessiner(); };
+    B().querySelectorAll('.vs-opt').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k, i = Number(b.dataset.v);
+      if (!aMoi(k, i)) {
+        if (!(P() && P().spendStars(prix(k, i)))) return dessiner('❌ Il te faut ' + prix(k, i) + ' ⭐ pour ça. Fais une leçon pour en gagner !');
+        achats.push(k + '-' + i); try { localStorage.setItem('visageAchats', JSON.stringify(achats)); } catch (e) {}
+      }
+      v[b.dataset.k] = Number(b.dataset.v); if (b.dataset.k !== 'dessin') v.dessin = 0; dessiner(); }));
+    document.getElementById('vsHasard').onclick = () => { for (const k of Object.keys(LIM)) { const n = Math.floor(Math.random() * LIM[k]); v[k] = aMoi(k, n) ? n : 0; } if (Math.random() < 0.5) v.dessin = 0; dessiner(); };
     document.getElementById('vsSave').onclick = async () => {
       try { localStorage.setItem('monVisage', JSON.stringify(v)); } catch (e) {}
       let txt = '✅ Visage gardé !';
@@ -103,7 +118,7 @@
   }
   window.ouvrirVisage = ouvrir;
   const css = document.createElement('style');
-  css.textContent = '#coursLangues .vs-opt{border:3px solid #d5dbea;background:#fff;border-radius:16px;padding:4px;cursor:pointer;line-height:0}#coursLangues .vs-opt.on{border-color:#58cc02;box-shadow:0 0 0 3px #d7ffb8}#coursLangues .vs-opt svg{border-radius:12px!important}';
+  css.textContent = '#coursLangues .vs-opt{border:3px solid #d5dbea;background:#fff;border-radius:16px;padding:4px;cursor:pointer;line-height:0}#coursLangues .vs-opt.on{border-color:#58cc02;box-shadow:0 0 0 3px #d7ffb8}#coursLangues .vs-opt svg{border-radius:12px!important}#coursLangues .vs-prix{position:absolute;bottom:-4px;right:-4px;background:#ffc800;color:#5a3d00;font-size:11px;font-weight:bold;border-radius:8px;padding:2px 4px;line-height:1.2}';
   document.head.appendChild(css);
 
   const apres = document.getElementById('openBoutiqueBtn') || document.getElementById('openGamesBtn');

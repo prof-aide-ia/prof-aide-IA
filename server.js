@@ -1552,11 +1552,11 @@ app.post('/api/account/skins', safe(async (req, res) => {
   res.json({ achetes: sk.achetes || [], choix: sk.choix || {} });
 }));
 // Mon visage : seulement des petits nombres (choix dans des listes), rien d'autre n'est garde
-const VISAGE_LIM = { peau: 6, cheveux: 7, chevC: 10, yeux: 5, bouche: 5, acc: 7, fond: 8 };
+const VISAGE_LIM = { peau: 6, cheveux: 7, chevC: 10, yeux: 5, bouche: 5, acc: 7, fond: 8, dessin: 51 };
 function visagePropre(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
-  for (const [k, max] of Object.entries(VISAGE_LIM)) { const n = Number(v[k]); if (!Number.isInteger(n) || n < 0 || n >= max) return null; o[k] = n; }
+  for (const [k, max] of Object.entries(VISAGE_LIM)) { const n = Number(v[k] === undefined && k === 'dessin' ? 0 : v[k]); if (!Number.isInteger(n) || n < 0 || n >= max) return null; o[k] = n; }
   return o;
 }
 app.post('/api/account/visage', safe(async (req, res) => {
