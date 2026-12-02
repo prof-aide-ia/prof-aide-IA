@@ -1486,6 +1486,11 @@ app.post('/api/account/stars', safe(async (req, res) => {
     // Classement de la semaine : les etoiles gagnees cette semaine
     const sem = semaineActuelle();
     account.xp = { semaine: sem, v: (account.xp && account.xp.semaine === sem ? account.xp.v : 0) + gain };
+    // Niveaux : si l'eleve a travaille les 7 jours de la semaine d'avant, il monte d'un niveau
+    account.niveau = niveauDe(account);
+    if (!account.semaineJours || account.semaineJours.semaine !== sem) account.semaineJours = { semaine: sem, jours: [] };
+    const auj = new Date().toISOString().slice(0, 10);
+    if (!account.semaineJours.jours.includes(auj)) account.semaineJours.jours.push(auj);
   }
   account.stars = newStars;
   await writeAccount(account);
@@ -1498,13 +1503,30 @@ function semaineActuelle() {
   const d = new Date(); const lundi = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)));
   return lundi.toISOString().slice(0, 10);
 }
+const NIVEAUX_NOMS = ['Apprenti', 'Élève', 'Bon élève', 'Très bon élève', 'Excellent', 'Expert', 'Maître', 'Génie', 'Super génie', 'Légende'];
+const nomNiveau = (n) => (n <= NIVEAUX_NOMS.length ? NIVEAUX_NOMS[n - 1] : 'Légende ' + (n - NIVEAUX_NOMS.length + 1));
+// Le niveau a jour : +1 si la semaine precedente a ete faite 7 jours sur 7
+function niveauDe(a) {
+  let n = Number.isInteger(a.niveau) && a.niveau > 0 ? a.niveau : 1;
+  const sj = a.semaineJours;
+  // (la semaine finie n'est comptee qu'une fois : au prochain gain d'etoiles, on repart sur une semaine neuve)
+  if (sj && sj.semaine !== semaineActuelle() && Array.isArray(sj.jours) && sj.jours.length >= 7) n += 1;
+  return n;
+}
+app.post('/api/niveau', safe(async (req, res) => {
+  const a = await readAccount(nameKey(String((req.body || {}).nom || '')));
+  if (!a || !a.salt) return res.json({ niveau: 1, nom: nomNiveau(1), jours: 0 });
+  const n = niveauDe(a);
+  const jours = a.semaineJours && a.semaineJours.semaine === semaineActuelle() ? a.semaineJours.jours.length : 0;
+  res.json({ niveau: n, nom: nomNiveau(n), jours });
+}));
 let classementCache = { t: 0, data: null };
 app.get('/api/classement', safe(async (req, res) => {
   if (!classementCache.data || Date.now() - classementCache.t > 60000) {
     const sem = semaineActuelle();
     const list = (await listAccounts())
       .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
-      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v }))
+      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)) }))
       .sort((x, y) => y.xp - x.xp).slice(0, 50);
     classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
   }
