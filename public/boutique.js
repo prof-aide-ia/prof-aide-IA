@@ -83,7 +83,7 @@
       if (!c.sans) html += `<button class="cl-card bq ${!etat.choix[c.cat] ? 'bq-on' : ''}" data-cat="${c.cat}" data-id=""><span class="big">${c.cat === 'avatar' ? '🙂' : '↩️'}</span><small>${c.cat === 'avatar' ? 'Aucun' : 'Normal'}</small></button>`;
       for (const [id, ic, prix] of c.items) {
         const a = etat.achetes.includes(id); const on = etat.choix[c.cat] === id;
-        html += `<button class="cl-card bq ${on ? 'bq-on' : ''}" data-cat="${c.cat}" data-id="${id}"><span class="big">${ic}</span><small>${on ? '✅ Choisi' : a ? 'Choisir' : prix + ' ⭐'}</small></button>`;
+        html += `<button class="cl-card bq ${on ? 'bq-on' : ''}" data-cat="${c.cat}" data-id="${id}"><span class="big">${window.SkinsPool ? SkinsPool.html(ic, 64) : ic}</span><small>${on ? '✅ Choisi' : a ? 'Choisir' : prix + ' ⭐'}</small></button>`;
       }
       html += '</div>';
     }
@@ -100,7 +100,7 @@
       etat.achetes.push(id);
     }
     etat.choix[cat] = id;
-    fini('✅ ' + t.it[1] + ' est à toi !');
+    fini(/.webp$/.test(t.it[1]) ? '✅ Ce personnage est à toi !' : '✅ ' + t.it[1] + ' est à toi !');
   }
   function fini(msg) { put('skinsEtat', etat); appliquer(); syncServeur(true); dessiner(msg); }
 

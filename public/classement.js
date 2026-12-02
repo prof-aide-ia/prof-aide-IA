@@ -54,10 +54,10 @@
       `<div class="th-title">Tableau d'honneur</div><div class="th-date">Semaine du ${esc(debut)} · on efface le tableau dans ${jours} jour(s)</div>`;
     if (!j.length) html += '<p style="text-align:center;font-size:1.2em">Le tableau est encore vide…<br>Gagne des étoiles pour y écrire ton prénom ! ✏️</p>';
     j.slice(0, 3).forEach((p, i) => {
-      html += `<div class="th-mention ${estMoi(p) ? 'me' : ''}"><span class="ic">${MENTIONS[i][0]}</span>${tete(p, 44)}<div><b>${p.avatar ? esc(p.avatar) + ' ' : ''}${esc(p.name)}</b> <small>${esc(p.grade)}</small>${p.niveau ? `<span class="th-badge">niv. ${p.niveau}</span>` : ''}<div class="m">${MENTIONS[i][1]}</div></div><span class="xp">${p.xp} ⭐</span></div>`;
+      html += `<div class="th-mention ${estMoi(p) ? 'me' : ''}"><span class="ic">${MENTIONS[i][0]}</span>${tete(p, 44)}<div><b>${p.avatar ? (window.SkinsPool ? SkinsPool.html(p.avatar, 30) : esc(p.avatar)) + ' ' : ''}${esc(p.name)}</b> <small>${esc(p.grade)}</small>${p.niveau ? `<span class="th-badge">niv. ${p.niveau}</span>` : ''}<div class="m">${MENTIONS[i][1]}</div></div><span class="xp">${p.xp} ⭐</span></div>`;
     });
     j.slice(3).forEach((p, i) => {
-      html += `<div class="th-line ${estMoi(p) ? 'me' : ''}"><span class="n">${i + 4}.</span>${tete(p, 30)}<span class="nm">${p.avatar ? esc(p.avatar) + ' ' : ''}${esc(p.name)} <small>${esc(p.grade)}</small>${p.niveau ? `<span class="th-badge">niv. ${p.niveau}</span>` : ''}</span><span>${p.xp} ⭐</span></div>`;
+      html += `<div class="th-line ${estMoi(p) ? 'me' : ''}"><span class="n">${i + 4}.</span>${tete(p, 30)}<span class="nm">${p.avatar ? (window.SkinsPool ? SkinsPool.html(p.avatar, 30) : esc(p.avatar)) + ' ' : ''}${esc(p.name)} <small>${esc(p.grade)}</small>${p.niveau ? `<span class="th-badge">niv. ${p.niveau}</span>` : ''}</span><span>${p.xp} ⭐</span></div>`;
     });
     html += '<div class="th-chalk">🧽 ✏️</div></div>';
     html += '<div class="cl-info">⭐ Toutes les étoiles gagnées cette semaine comptent : leçons, quiz, vidéos, questions au prof. Le lundi, le tableau est effacé et tout le monde repart à 0. 🎓 Et tout le monde peut monter de niveau : il suffit de travailler 7 jours sur 7 !</div>';
