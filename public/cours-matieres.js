@@ -117,7 +117,7 @@
         if ((prog[k] || 0) <= idx) { prog[k] = idx + 1; put('coursMatieresProgres', prog); }
         try { if (window.ProfAide) window.ProfAide.addStars(gain); } catch (e) {}
         try { if (window.marquerSerie) window.marquerSerie(); } catch (e) {}
-        B().innerHTML = top('🎉 Leçon réussie !') + `<p class="cl-q" style="text-align:center">${bonnes} / ${Q.length} bonnes réponses<br>+${gain} ⭐</p>` +
+        B().innerHTML = top('🎉 Leçon réussie !') + '<div style="text-align:center"><img src="images/trophee-lecon.webp" alt="" style="width:140px;height:140px;object-fit:contain;mix-blend-mode:multiply"></div>' + `<p class="cl-q" style="text-align:center">${bonnes} / ${Q.length} bonnes réponses<br>+${gain} ⭐</p>` +
           (window.texteSerie ? `<div class="cl-info">${window.texteSerie()}</div>` : '') + '<button class="cl-go" id="cmNext">Continuer</button>';
         wire(); document.getElementById('cmNext').onclick = async () => { attente('Je prépare la suite'); try { chemin(m, c, await chargerPlan(m, c)); } catch (e) { erreur(e, retour); } };
       }

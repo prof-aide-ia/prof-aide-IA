@@ -277,7 +277,7 @@
       if ((prog[l] || 0) <= idx) { prog[l] = idx + 1; put('coursLanguesProgres', prog); }
       try { if (window.ProfAide) window.ProfAide.addStars(gain); } catch (e) {}
       serie();
-      B().innerHTML = top('🎉 Leçon réussie !') + '<div style="text-align:center"><img src="images/perroquet-langues.webp" alt="" style="width:120px;height:120px;object-fit:contain;mix-blend-mode:multiply"></div>' + `<p class="cl-q" style="text-align:center">${nbFautes === 0 ? 'Parfait, aucune faute !' : 'Bien joué !'}<br>+${gain} ⭐</p>` +
+      B().innerHTML = top('🎉 Leçon réussie !') + '<div style="text-align:center"><img src="images/trophee-lecon.webp" alt="" style="width:140px;height:140px;object-fit:contain;mix-blend-mode:multiply"></div>' + `<p class="cl-q" style="text-align:center">${nbFautes === 0 ? 'Parfait, aucune faute !' : 'Bien joué !'}<br>+${gain} ⭐</p>` +
         (window.texteSerie ? `<div class="cl-info">${window.texteSerie()}</div>` : '') +
         (idx + 1 < TOTAL ? '<p style="text-align:center">🔓 Leçon suivante débloquée</p>' : '<p style="text-align:center">🏆 Tu as fini les 100 leçons !</p>') +
         '<button class="cl-go" id="clNext">Continuer</button>';
