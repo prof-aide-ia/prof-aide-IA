@@ -1,0 +1,120 @@
+// Boutique : on depense ses etoiles pour un avatar (tableau d'honneur) et des skins dans les jeux
+(function () {
+  const box = document.getElementById('coursLangues');
+  if (!box) return;
+  const B = () => document.getElementById('clBox');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // Le catalogue (le meme que sur le serveur)
+  const CAT = window.CATALOGUE_SKINS = [
+    { cat: 'avatar', titre: '😀 Avatars (à côté de ton prénom)', items: [
+      ['av-chat', '🐱', 20], ['av-chien', '🐶', 20], ['av-renard', '🦊', 30], ['av-panda', '🐼', 30], ['av-grenouille', '🐸', 30], ['av-lion', '🦁', 50],
+      ['av-licorne', '🦄', 60], ['av-robot', '🤖', 60], ['av-magicien', '🧙', 80], ['av-heros', '🦸', 80], ['av-dragon', '🐲', 100], ['av-couronne', '👑', 150]] },
+    { cat: 'space', titre: "🚀 Vaisseau (Esquive l'Espace)", items: [['sp-ovni', '🛸', 50], ['sp-helico', '🚁', 70], ['sp-avion', '✈️', 70], ['sp-dragon', '🐉', 150]] },
+    { cat: 'snake', titre: '🐍 Couleur du serpent', items: [['sn-vert', '🟩', 40, ['#1f8a3a', '#2fb150']], ['sn-rouge', '🟥', 40, ['#c62828', '#e53935']], ['sn-violet', '🟪', 40, ['#6a1b9a', '#8e24aa']], ['sn-or', '🟨', 120, ['#c79a00', '#f2c200']]] },
+    { cat: 'stars', titre: '🧺 Couleur du panier (Attrape les étoiles)', items: [['pa-rose', '🩷', 30, '#ff6fae'], ['pa-bleu', '💙', 30, '#3d8bff'], ['pa-vert', '💚', 30, '#2fb150'], ['pa-or', '💛', 100, '#f2c200']] },
+    { cat: 'balloons', titre: '🎈 Arme (Tir aux ballons)', items: [['ba-crayon', '✏️', 40], ['ba-arc', '🏹', 60], ['ba-baguette', '🪄', 80]] },
+  ];
+  const trouver = (id) => {
+    for (const c of CAT) for (const it of c.items) if (it[0] === id) return { c, it };
+    const e = window.SkinsPool && SkinsPool.emoji(id);
+    return e ? { c: { cat: 'avatar' }, it: [id, e, 80] } : null;
+  };
+  // La vitrine qui change : 6 personnages du mois, 2 rares du jour (et les miens, pour toujours)
+  function sectionsVitrine() {
+    if (!window.SkinsPool) return [];
+    const v = SkinsPool.vitrine();
+    const now = new Date();
+    const finMois = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const jours = Math.ceil((finMois - now) / 86400000);
+    const heures = 24 - now.getHours();
+    const dejaVus = new Set([...v.mois, ...v.jour].map((x) => x[0]));
+    const miens = (etat.achetes || []).filter((id) => /^pe-/.test(id) && !dejaVus.has(id)).map((id) => [id, SkinsPool.emoji(id), 0]);
+    const out = [
+      { cat: 'avatar', titre: '⚡ Personnages du jour : rares, ils partent dans ' + heures + ' h !', items: v.jour, sans: true },
+      { cat: 'avatar', titre: '📅 Personnages du mois : ils partent dans ' + jours + ' jour(s)', items: v.mois, sans: true },
+    ];
+    if (miens.length) out.push({ cat: 'avatar', titre: '🎒 Mes personnages (à moi pour toujours)', items: miens, sans: true });
+    return out;
+  }
+
+  let etat = get('skinsEtat', { achetes: [], choix: {} });
+  // Ce que les jeux lisent : la valeur du skin choisi pour chaque jeu
+  function appliquer() {
+    const v = {};
+    for (const [cat, id] of Object.entries(etat.choix || {})) {
+      const t = trouver(id); if (!t) continue;
+      v[cat] = t.it[3] !== undefined ? t.it[3] : t.it[1];
+    }
+    window.skinsChoisis = v;
+  }
+  appliquer();
+  const P = () => window.ProfAide;
+  const connecte = () => { try { return Boolean(P() && P().compte); } catch (e) { return false; } };
+  async function syncServeur(envoyer) {
+    if (!connecte()) return;
+    try {
+      const r = await P().adminPost('/api/account/skins', envoyer ? { achetes: etat.achetes, choix: etat.choix } : {});
+      if (r.ok && r.data) {
+        etat.achetes = [...new Set([...(etat.achetes || []), ...(r.data.achetes || [])])];
+        if (!envoyer) etat.choix = { ...(r.data.choix || {}), ...(etat.choix || {}) };
+        put('skinsEtat', etat); appliquer();
+      }
+    } catch (e) {}
+  }
+
+  async function ouvrir() {
+    box.style.display = 'block';
+    await syncServeur(false);
+    dessiner();
+  }
+  function dessiner(msg) {
+    let stars = '';
+    try { stars = document.getElementById('starsBadge').textContent; } catch (e) {}
+    let html = `<div class="cl-top"><h2>🛍️ Boutique</h2><b>${esc(stars)}</b><button class="cl-close" data-x="1">✖</button></div>` +
+      '<div class="cl-info">Dépense tes étoiles pour un personnage ou des skins dans les jeux. La boutique change tous les jours et tous les mois : personne ne sait ce qui va arriver ! Ce que tu achètes est à toi pour toujours.' +
+      (connecte() ? '' : '<br><small>👤 Connecte-toi pour garder tes achats sur tous tes appareils et montrer ton avatar sur le tableau d\'honneur.</small>') + '</div>' +
+      (msg ? `<div class="cl-msg ${msg[0] === '✅' ? 'ok' : 'ko'}">${esc(msg)}</div>` : '');
+    for (const c of [...sectionsVitrine(), ...CAT]) {
+      html += `<h3 style="margin:18px 0 8px">${esc(c.titre)}</h3><div class="cl-grid">`;
+      const defaut = { cat: c.cat, id: '' };
+      if (!c.sans) html += `<button class="cl-card bq ${!etat.choix[c.cat] ? 'bq-on' : ''}" data-cat="${c.cat}" data-id=""><span class="big">${c.cat === 'avatar' ? '🙂' : '↩️'}</span><small>${c.cat === 'avatar' ? 'Aucun' : 'Normal'}</small></button>`;
+      for (const [id, ic, prix] of c.items) {
+        const a = etat.achetes.includes(id); const on = etat.choix[c.cat] === id;
+        html += `<button class="cl-card bq ${on ? 'bq-on' : ''}" data-cat="${c.cat}" data-id="${id}"><span class="big">${ic}</span><small>${on ? '✅ Choisi' : a ? 'Choisir' : prix + ' ⭐'}</small></button>`;
+      }
+      html += '</div>';
+    }
+    B().innerHTML = html;
+    B().querySelector('[data-x]').onclick = () => { box.style.display = 'none'; };
+    B().querySelectorAll('.bq').forEach((b) => (b.onclick = () => cliquer(b.dataset.cat, b.dataset.id)));
+  }
+  function cliquer(cat, id) {
+    if (!id) { delete etat.choix[cat]; return fini(); }
+    const t = trouver(id); if (!t) return;
+    if (!etat.achetes.includes(id)) {
+      const ok = P() && P().spendStars(t.it[2]);
+      if (!ok) return dessiner('❌ Pas assez d\'étoiles : il en faut ' + t.it[2] + '. Fais une leçon pour en gagner !');
+      etat.achetes.push(id);
+    }
+    etat.choix[cat] = id;
+    fini('✅ ' + t.it[1] + ' est à toi !');
+  }
+  function fini(msg) { put('skinsEtat', etat); appliquer(); syncServeur(true); dessiner(msg); }
+
+  const css = document.createElement('style');
+  css.textContent = '#coursLangues .bq small{display:block;margin-top:4px}#coursLangues .bq-on{border-color:#58cc02;background:#eaffd9;box-shadow:0 4px 0 #58cc02}';
+  document.head.appendChild(css);
+  window.ouvrirBoutique = ouvrir;
+  setTimeout(() => syncServeur(false), 3000);
+
+  const apres = document.getElementById('openClassementBtn') || document.getElementById('openGamesBtn');
+  if (apres && !document.getElementById('openBoutiqueBtn')) {
+    const b = document.createElement('button');
+    b.id = 'openBoutiqueBtn'; b.className = 'extra-btn'; b.textContent = '🛍️ Boutique';
+    b.onclick = ouvrir;
+    apres.parentNode.insertBefore(b, apres.nextSibling);
+  }
+})();

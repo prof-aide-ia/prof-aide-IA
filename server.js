@@ -1521,13 +1521,42 @@ app.post('/api/niveau', safe(async (req, res) => {
   const jours = a.semaineJours && a.semaineJours.semaine === semaineActuelle() ? a.semaineJours.jours.length : 0;
   res.json({ niveau: n, nom: nomNiveau(n), jours });
 }));
+// Boutique : les skins achetes avec les etoiles (liste fermee : on n'accepte que ces noms)
+const SKINS_OK = {
+  avatar: { 'av-chat': '🐱', 'av-chien': '🐶', 'av-renard': '🦊', 'av-panda': '🐼', 'av-grenouille': '🐸', 'av-lion': '🦁', 'av-licorne': '🦄', 'av-robot': '🤖', 'av-magicien': '🧙', 'av-heros': '🦸', 'av-dragon': '🐲', 'av-couronne': '👑' },
+  space: { 'sp-ovni': 1, 'sp-helico': 1, 'sp-avion': 1, 'sp-dragon': 1 },
+  snake: { 'sn-vert': 1, 'sn-rouge': 1, 'sn-violet': 1, 'sn-or': 1 },
+  stars: { 'pa-rose': 1, 'pa-bleu': 1, 'pa-vert': 1, 'pa-or': 1 },
+  balloons: { 'ba-crayon': 1, 'ba-arc': 1, 'ba-baguette': 1 },
+};
+const SkinsPool = require('./public/skins-pool.js');
+const skinExiste = (id) => Boolean(SkinsPool.emoji(id)) || Object.values(SKINS_OK).some((c) => Object.prototype.hasOwnProperty.call(c, id));
+const avatarDe = (a) => { const id = a.skins && a.skins.choix && a.skins.choix.avatar; return (id && (SKINS_OK.avatar[id] || SkinsPool.emoji(id))) || ''; };
+app.post('/api/account/skins', safe(async (req, res) => {
+  const { name, code, achetes, choix } = req.body || {};
+  const account = await checkLogin(name, code);
+  if (!account) return res.status(401).json({ error: 'Compte introuvable' });
+  const sk = account.skins || { achetes: [], choix: {} };
+  if (Array.isArray(achetes) || (choix && typeof choix === 'object')) {
+    if (Array.isArray(achetes)) sk.achetes = [...new Set([...(sk.achetes || []), ...achetes.filter((x) => typeof x === 'string' && skinExiste(x))])].slice(0, 100);
+    if (choix && typeof choix === 'object') {
+      const c = {};
+      for (const [cat, id] of Object.entries(choix)) if (SKINS_OK[cat] && (SKINS_OK[cat][id] || (cat === 'avatar' && SkinsPool.emoji(id))) && sk.achetes.includes(id)) c[cat] = id;
+      sk.choix = c;
+    }
+    account.skins = sk;
+    await writeAccount(account);
+    classementCache.t = 0;
+  }
+  res.json({ achetes: sk.achetes || [], choix: sk.choix || {} });
+}));
 let classementCache = { t: 0, data: null };
 app.get('/api/classement', safe(async (req, res) => {
   if (!classementCache.data || Date.now() - classementCache.t > 60000) {
     const sem = semaineActuelle();
     const list = (await listAccounts())
       .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
-      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)) }))
+      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a) }))
       .sort((x, y) => y.xp - x.xp).slice(0, 50);
     classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
   }

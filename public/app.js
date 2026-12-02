@@ -3683,6 +3683,9 @@ function updateGame(key) {
   else if (key === 'snake') updateSnakeGame();
   else if (key === 'balloons') updateBalloonGame();
 }
+// Skin choisi dans la boutique (sinon l'apparence normale)
+function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; return v || d; }
+
 function drawGame(key) {
   if (key === 'stars') drawStarGame();
   else if (key === 'space') drawSpaceGame();
@@ -3808,7 +3811,7 @@ function drawStarGame() {
   const botY = paddleY + 22;
   const inset = bw * 0.12;
 
-  gameCtx.fillStyle = '#c98a4b';
+  gameCtx.fillStyle = skin('stars', '#c98a4b');
   gameCtx.beginPath();
   gameCtx.moveTo(bx, topY);
   gameCtx.lineTo(bx + bw, topY);
@@ -3926,7 +3929,7 @@ function drawSpaceGame() {
   gameCtx.save();
   gameCtx.translate(spaceGame.x, spaceGame.y);
   gameCtx.font = '28px sans-serif';
-  gameCtx.fillText('🚀', 0, 0);
+  gameCtx.fillText(skin('space', '🚀'), 0, 0);
   gameCtx.restore();
 
   gameCtx.font = '20px sans-serif';
@@ -4013,7 +4016,8 @@ function drawSnakeGame() {
 
   gameCtx.fillStyle = '#4a4ae0';
   snakeGame.segments.forEach((s, i) => {
-    gameCtx.fillStyle = i === 0 ? '#4a4ae0' : '#5c5cf0';
+    const sc = skin('snake', ['#4a4ae0', '#5c5cf0']);
+    gameCtx.fillStyle = i === 0 ? sc[0] : sc[1];
     gameCtx.beginPath();
     gameCtx.roundRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2, 6);
     gameCtx.fill();
@@ -4139,7 +4143,7 @@ function drawBalloonGame() {
   const angle = Math.atan2(balloonGame.aimY - (gameCanvas.height - 10), balloonGame.aimX - gameCanvas.width / 2);
   gameCtx.rotate(angle + Math.PI / 2);
   gameCtx.font = '30px sans-serif';
-  gameCtx.fillText('🔫', 0, 0);
+  gameCtx.fillText(skin('balloons', '🔫'), 0, 0);
   gameCtx.restore();
 
   gameCtx.fillStyle = '#26263a';
@@ -4158,6 +4162,7 @@ window.ProfAide = {
   get matiere() { return subject && subject.label; },
   get classe() { return grade; },
   get compte() { return villeAccount ? villeAccount.name : null; },
+  spendStars: (n) => spendStars(n),
 };
 
 })();
