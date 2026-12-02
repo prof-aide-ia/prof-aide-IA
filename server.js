@@ -1302,6 +1302,84 @@ app.post('/api/admin/langues', safe(async (req, res) => {
   res.json({ demandes, ajoutees: ok });
 }));
 
+// ============ Lecons pour toutes les matieres (facon appli de langues) ============
+// Claude fait le programme (30 lecons) d'une matiere pour une classe, puis chaque lecon a 3 niveaux.
+// Tout est garde : une lecon n'est fabriquee qu'une seule fois.
+const CLASSES_COURS = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6ème', '5ème', '4ème', '3ème', 'Seconde', 'Première', 'Terminale'];
+const NIVEAUX_COURS = { facile: 'très facile, pour un élève qui a du mal', normal: 'normal pour cette classe', difficile: 'un peu plus difficile, pour un élève qui réussit bien' };
+const NB_LECONS_COURS = 500;
+const PAR_CHAPITRE = 50;
+const coursEnCours = new Map();
+const coursHits = new Map();
+const slugCours = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+function lireCours(req, res) {
+  const { matiere, classe } = req.body || {};
+  const m = typeof matiere === 'string' ? matiere.trim().slice(0, 40) : '';
+  if (m.length < 2 || !CLASSES_COURS.includes(classe) || /devoirs/i.test(m)) { res.status(400).json({ error: 'Choisis une matière et une classe.' }); return null; }
+  return { m, classe, base: '_cours_' + slugCours(m) + '_' + slugCours(classe) };
+}
+async function fabriquerUneFois(key, req, res, fabrique) {
+  const deja = await readAccount(key);
+  if (deja && deja.ok) return res.json(deja);
+  if (!API_KEY) return res.status(503).json({ error: 'Le prof Claude n\'est pas branché.' });
+  if (!coursEnCours.has(key)) {
+    const now = Date.now();
+    const hits = (coursHits.get(req.ip) || []).filter((t) => now - t < 3600000);
+    if (hits.length >= 30) return res.status(429).json({ error: 'Trop de leçons nouvelles, réessaie plus tard.' });
+    hits.push(now); coursHits.set(req.ip, hits);
+    coursEnCours.set(key, (async () => { const v = await fabrique(); v.key = key; v.ok = true; await writeAccount(v); return v; })()
+      .finally(() => setTimeout(() => coursEnCours.delete(key), 1000)));
+  }
+  try { res.json(await coursEnCours.get(key)); } catch (e) { res.status(502).json({ error: 'La leçon n\'a pas pu être fabriquée, réessaie.' }); }
+}
+const jsonDe = (txt) => JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+
+app.post('/api/cours/plan', safe(async (req, res) => {
+  const c = lireCours(req, res); if (!c) return;
+  const ch = Math.floor(Number((req.body || {}).chapitre)) || 0;
+  if (ch < 0 || ch >= NB_LECONS_COURS / PAR_CHAPITRE) return res.status(400).json({ error: 'Chapitre inconnu.' });
+  let avant = [];
+  if (ch > 0) {
+    const prec = await readAccount(c.base + '_plan_' + (ch - 1));
+    if (!prec || !prec.ok) return res.status(400).json({ error: 'Fais d\'abord le chapitre précédent.' });
+    avant = prec.titres.slice(-12).map((t) => t.titre);
+  }
+  await fabriquerUneFois(c.base + '_plan_' + ch, req, res, async () => {
+    const txt = await callClaude('Tu es un professeur français. Réponds UNIQUEMENT en JSON valide.', [{ role: 'user', content:
+      'Le cours complet de "' + c.m + '" pour un élève de ' + c.classe + ' en France a ' + NB_LECONS_COURS + ' petites leçons, du plus simple au plus dur : le programme officiel, puis des révisions, exercices et défis pour aller plus loin. ' +
+      'Donne les titres des leçons ' + (ch * PAR_CHAPITRE + 1) + ' à ' + ((ch + 1) * PAR_CHAPITRE) + ' (donc ' + PAR_CHAPITRE + ' titres, sans répéter les précédents). ' +
+      (avant.length ? 'Les dernières leçons avant étaient : ' + avant.join(' ; ') + '. ' : '') +
+      'Si ce n\'est pas une vraie matière scolaire, réponds {"titres":[]}. Format : {"titres":[{"titre":"titre court","emoji":"un emoji"}]}' }], 4000);
+    const j = jsonDe(txt);
+    const titres = (Array.isArray(j.titres) ? j.titres : []).filter((t) => t && t.titre).slice(0, PAR_CHAPITRE)
+      .map((t) => ({ titre: String(t.titre).slice(0, 70), emoji: String(t.emoji || '📘').slice(0, 4) }));
+    if (titres.length < 5) throw new Error('plan_vide');
+    return { chapitre: ch, titres };
+  });
+}));
+
+app.post('/api/cours/lecon', safe(async (req, res) => {
+  const c = lireCours(req, res); if (!c) return;
+  const n = Math.floor(Number((req.body || {}).n));
+  const niveau = NIVEAUX_COURS[(req.body || {}).niveau] ? req.body.niveau : 'normal';
+  if (!(n >= 1 && n <= NB_LECONS_COURS)) return res.status(400).json({ error: 'Leçon inconnue.' });
+  const plan = await readAccount(c.base + '_plan_' + Math.floor((n - 1) / PAR_CHAPITRE));
+  const pt = plan && plan.ok && plan.titres[(n - 1) % PAR_CHAPITRE];
+  if (!pt) return res.status(400).json({ error: 'Leçon inconnue.' });
+  const t = pt.titre;
+  await fabriquerUneFois(c.base + '_' + n + '_' + niveau, req, res, async () => {
+    const txt = await callClaude('Tu es un professeur français bienveillant pour enfants. Tes réponses sont exactes. Réponds UNIQUEMENT en JSON valide.', [{ role: 'user', content:
+      'Leçon "' + t + '" de ' + c.m + ', classe de ' + c.classe + ', niveau ' + NIVEAUX_COURS[niveau] + '. ' +
+      'Écris un cours très court et clair (3 à 5 phrases simples), un exemple, une astuce pour retenir, puis 6 questions à choix multiples (4 choix, une seule bonne) sur CE cours, de plus en plus dures, avec une explication courte de la bonne réponse. ' +
+      'Format : {"cours":"...","exemple":"...","astuce":"...","questions":[{"q":"...","choix":["...","...","...","..."],"bonne":0,"pourquoi":"..."}]}' }], 2500);
+    const j = jsonDe(txt);
+    const questions = (Array.isArray(j.questions) ? j.questions : []).filter((q) => q && q.q && Array.isArray(q.choix) && q.choix.length >= 2 && Number.isInteger(q.bonne) && q.bonne >= 0 && q.bonne < Math.min(4, q.choix.length))
+      .slice(0, 8).map((q) => ({ q: String(q.q).slice(0, 300), choix: q.choix.slice(0, 4).map((x) => String(x).slice(0, 150)), bonne: q.bonne, pourquoi: String(q.pourquoi || '').slice(0, 300) }));
+    if (questions.length < 3 || !j.cours) throw new Error('lecon_vide');
+    return { titre: t, niveau, cours: String(j.cours).slice(0, 1200), exemple: String(j.exemple || '').slice(0, 500), astuce: String(j.astuce || '').slice(0, 300), questions };
+  });
+}));
+
 app.post('/api/admin/stats', safe(async (req, res) => {
   if (!(await checkAdmin(req, res))) return;
   const accounts = (await listAccounts()).filter((a) => a && a.salt);

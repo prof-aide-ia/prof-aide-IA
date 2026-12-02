@@ -140,6 +140,8 @@
     // Plan de la lecon (comme une appli de langues : mots, ecoute, paires, phrases)
     const plan = ['choix', 'ecoute', 'inverse', 'paires', 'choix', 'ecrire', 'ecoute', 'inverse', 'ecrire', 'choix'];
     if (phrases.length) plan.splice(4, 0, 'phrase', 'phraseFr'), plan.push('phrase', 'ecoutePhrase');
+    const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (Reco) plan.splice(3, 0, 'parler'), plan.push('parler');
     let exos = plan.map((t) => ({ t, m: t.startsWith('phrase') || t === 'ecoutePhrase' ? phrases[Math.floor(Math.random() * phrases.length)] : pick() }));
     // La mini-IA ajoute les mots que tu as rates avant (revision personnalisee)
     const rev = shuffle(fautes[l] || []).slice(0, 3);
@@ -201,7 +203,29 @@
       if (e.t === 'choix') qcm(`Comment dit-on « ${esc(fr)} » en ${nom} ?`, ci, [ci, ...autres(m, 1)], m);
       else if (e.t === 'revision') qcm(`🧠 Révision de la mini-IA : comment dit-on « ${esc(fr)} » ?`, ci, [ci, ...autres(m, 1)], m);
       else if (e.t === 'inverse') qcm(`Que veut dire « ${esc(ci)} »${pron(m)} ?`, fr, [fr, ...autres(m, 0)], m);
-      else if (e.t === 'ecoute') {
+      else if (e.t === 'parler') {
+        // Dis le mot a voix haute : le micro ecoute et verifie
+        B().innerHTML = head() + `<div class="cl-q">🎤 Dis à voix haute : « ${esc(ci)} »${pron(m)}</div><p>(ça veut dire « ${esc(fr)} »)</p>` +
+          '<p style="text-align:center"><button class="cl-speak" id="clSpk">🔊</button> <button class="cl-speak" id="clMic" style="background:#58cc02;box-shadow:0 5px 0 #46a302">🎤</button></p><p id="clEnt" style="text-align:center"></p><button class="cl-go blue" id="clPasse">Je ne peux pas parler maintenant</button>';
+        wire(() => chemin(l));
+        document.getElementById('clSpk').onclick = () => speak(ci, voix);
+        document.getElementById('clPasse').onclick = () => { i++; if (i >= exos.length) return gagne(); show(); };
+        let essais = 0;
+        document.getElementById('clMic').onclick = () => {
+          const rec = new Reco(); rec.lang = voix || 'en-GB'; rec.maxAlternatives = 5;
+          const ent = document.getElementById('clEnt'); ent.textContent = "👂 Je t'écoute…";
+          rec.onresult = (ev) => {
+            const alts = [...ev.results[0]].map((a) => a.transcript);
+            const ok = alts.some((a) => norm(a).includes(norm(ci)) || norm(ci).includes(norm(a)) && norm(a).length > 1);
+            ent.textContent = "J'ai entendu : « " + alts[0] + ' »';
+            essais++;
+            if (ok || essais >= 3) { document.getElementById('clPasse').remove(); document.getElementById('clMic').disabled = true; suite(ok, ci, m); }
+            else ent.textContent += ' — réessaie !';
+          };
+          rec.onerror = () => { ent.textContent = '🎤 Le micro ne marche pas. Clique sur « Je ne peux pas parler maintenant ».'; };
+          try { rec.start(); } catch (err) {}
+        };
+      } else if (e.t === 'ecoute') {
         qcm('Écoute et choisis le mot que tu entends', ci, [ci, ...autres(m, 1)], m, '<p style="text-align:center"><button class="cl-speak" id="clSpk">🔊</button></p>');
         document.getElementById('clSpk').onclick = () => speak(ci, voix);
         setTimeout(() => speak(ci, voix), 300);
@@ -251,7 +275,7 @@
     function gagne() {
       const gain = nbFautes === 0 ? 5 : 3;
       if ((prog[l] || 0) <= idx) { prog[l] = idx + 1; put('coursLanguesProgres', prog); }
-      try { if (typeof addStars === 'function') addStars(gain); } catch (e) {}
+      try { if (window.ProfAide) window.ProfAide.addStars(gain); } catch (e) {}
       serie();
       B().innerHTML = top('🎉 Leçon réussie !') + `<p class="cl-q" style="text-align:center">${nbFautes === 0 ? 'Parfait, aucune faute !' : 'Bien joué !'}<br>+${gain} ⭐</p>` +
         (window.texteSerie ? `<div class="cl-info">${window.texteSerie()}</div>` : '') +
@@ -272,8 +296,8 @@
   // Espace admin : les langues demandees par les eleves (oui / non)
   window.chargerAdminLangues = async function () {
     const zone = document.getElementById('adminLangues');
-    if (!zone || typeof adminPost !== 'function') return;
-    const r = await adminPost('/api/admin/langues', {});
+    if (!zone || !window.ProfAide) return;
+    const r = await window.ProfAide.adminPost('/api/admin/langues', {});
     zone.innerHTML = '';
     if (!r.ok) { zone.textContent = r.data.error || 'Erreur'; return; }
     if (!r.data.demandes.length) zone.textContent = 'Pas de demande de langue.';
@@ -282,7 +306,7 @@
       p.append(document.createTextNode(`🌍 ${d.nom} (${d.date}) `));
       for (const [txt, champ] of [['✅ Oui', 'accepter'], ['❌ Non', 'refuser']]) {
         const b = document.createElement('button'); b.className = 'admin-small-btn'; b.textContent = txt;
-        b.onclick = async () => { await adminPost('/api/admin/langues', { [champ]: d.nom }); window.chargerAdminLangues(); };
+        b.onclick = async () => { await window.ProfAide.adminPost('/api/admin/langues', { [champ]: d.nom }); window.chargerAdminLangues(); };
         p.appendChild(b);
       }
       zone.appendChild(p);

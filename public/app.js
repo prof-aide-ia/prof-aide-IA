@@ -4150,4 +4150,15 @@ function drawBalloonGame() {
   gameCtx.textAlign = 'left';
 }
 
+
+// Pont pour les autres fichiers (lecons, langues, serie) : ils peuvent donner des etoiles et parler a la mini-IA
+window.ProfAide = {
+  addStars: (n) => addStars(n),
+  adminPost: (url, extra) => adminPost(url, extra),
+  saveBrain: () => saveBrain(),
+  get miniIA() { return miniIA; },
+  get matiere() { return subject && subject.label; },
+  get classe() { return grade; },
+};
+
 })();
