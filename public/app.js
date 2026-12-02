@@ -2381,6 +2381,8 @@ themeBtn.addEventListener('click', () => {
   placeThemeButton();
 });
 window.addEventListener('resize', placeThemeButton);
+window.addEventListener('load', placeThemeButton);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeThemeButton);
 setTimeout(placeThemeButton, 0);
 
 function sendTextMessage() {

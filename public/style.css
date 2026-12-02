@@ -1648,6 +1648,20 @@ canvas#tableau {
 /* ============ Mode nuit ============
    On inverse les couleurs de toute la page (le blanc devient sombre), puis on remet dans leurs vraies
    couleurs ce qui doit le rester : photos, logo, videos, tableau et jeux. */
-.theme-btn { left: 120px; padding: 8px 12px; }
+.theme-btn { left: 140px; padding: 8px 12px; }
 html.dark { filter: invert(1) hue-rotate(180deg); background: #000; }
 html.dark img, html.dark video, html.dark iframe, html.dark canvas, html.dark .badge-toast { filter: invert(1) hue-rotate(180deg); }
+
+/* Animation du logo a l'ouverture du site (2 secondes) */
+@keyframes logo-arrivee {
+  0% { opacity: 0; transform: scale(0.6) rotate(-4deg); }
+  60% { opacity: 1; transform: scale(1.06) rotate(1deg); }
+  80% { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+@keyframes logo-brille {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 210, 63, 0)); }
+  50% { filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.8)); }
+}
+.app-logo { animation: logo-arrivee 1.2s cubic-bezier(.2,.9,.3,1.2) both, logo-brille 0.8s ease-in-out 1.2s both; }
+@media (prefers-reduced-motion: reduce) { .app-logo { animation: none; } }
