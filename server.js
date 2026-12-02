@@ -34,10 +34,22 @@ const settings = {
   mode: /^(non|no|0|false)$/i.test(String(process.env.MON_IA_PARTOUT || '').trim()) ? 'claude' : 'toto+claude',
   model: 'claude-haiku-5-5',
 };
+// reglages-site.json : des reglages que Claude (l'assistant qui code le site) peut changer en envoyant
+// le fichier sur GitHub. Quand son numero de version augmente, il remplace les reglages de l'Espace admin.
+let settingsVersion = 0;
 async function loadSettings() {
   const saved = await readAccount(SETTINGS_KEY);
   if (saved && AI_MODES[saved.mode]) settings.mode = saved.mode;
   if (saved && CLAUDE_MODELS[saved.model]) settings.model = saved.model;
+  settingsVersion = (saved && Number(saved.version)) || 0;
+  let file = null;
+  try { file = JSON.parse(fs.readFileSync(path.join(__dirname, 'reglages-site.json'), 'utf8')); } catch { /* pas de fichier */ }
+  if (file && Number(file.version) > settingsVersion) {
+    if (AI_MODES[file.mode]) settings.mode = file.mode;
+    if (CLAUDE_MODELS[file.model]) settings.model = file.model;
+    settingsVersion = Number(file.version);
+    await writeAccount({ key: SETTINGS_KEY, mode: settings.mode, model: settings.model, version: settingsVersion });
+  }
 }
 // Toto fait le prof (explications, quiz, fiches) sauf en mode "Claude seul"
 function totoEverywhere() { return settings.mode !== 'claude'; }
@@ -1148,7 +1160,7 @@ app.post('/api/admin/settings', safe(async (req, res) => {
     if (model !== undefined && !CLAUDE_MODELS[model]) return res.status(400).json({ error: 'Version inconnue.' });
     if (mode !== undefined) settings.mode = mode;
     if (model !== undefined) settings.model = model;
-    await writeAccount({ key: SETTINGS_KEY, mode: settings.mode, model: settings.model });
+    await writeAccount({ key: SETTINGS_KEY, mode: settings.mode, model: settings.model, version: settingsVersion });
   }
   res.json({ settings, modes: AI_MODES, models: CLAUDE_MODELS });
 }));
