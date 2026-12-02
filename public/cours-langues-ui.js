@@ -82,7 +82,7 @@
 
   function menu() {
     const serieTxt = window.texteSerie ? window.texteSerie() : '';
-    B().innerHTML = top('🦜 Apprendre une langue') + (serieTxt ? `<div class="cl-info">${serieTxt}</div>` : '') +
+    B().innerHTML = top('🦜 Apprendre une langue') + '<div style="text-align:center"><img src="images/perroquet-langues.webp" alt="Le perroquet des langues" style="width:150px;height:150px;object-fit:contain;mix-blend-mode:multiply"></div>' + (serieTxt ? `<div class="cl-info">${serieTxt}</div>` : '') +
       '<p>Choisis ta langue. Chaque leçon réussie débloque la suivante et te donne des étoiles !</p><div class="cl-grid">' +
       Object.keys(LANGUES).map((k) => `<button class="cl-card" data-l="${esc(k)}"><span class="big">${LANGUES[k].drapeau}</span>${esc(LANGUES[k].nom)}<br><small>${prog[k] || 0} / ${TOTAL}</small></button>`).join('') +
       '</div><button class="cl-go blue" id="clAutre">🌍 Ma langue n\'est pas là</button>';
@@ -277,7 +277,7 @@
       if ((prog[l] || 0) <= idx) { prog[l] = idx + 1; put('coursLanguesProgres', prog); }
       try { if (window.ProfAide) window.ProfAide.addStars(gain); } catch (e) {}
       serie();
-      B().innerHTML = top('🎉 Leçon réussie !') + `<p class="cl-q" style="text-align:center">${nbFautes === 0 ? 'Parfait, aucune faute !' : 'Bien joué !'}<br>+${gain} ⭐</p>` +
+      B().innerHTML = top('🎉 Leçon réussie !') + '<div style="text-align:center"><img src="images/perroquet-langues.webp" alt="" style="width:120px;height:120px;object-fit:contain;mix-blend-mode:multiply"></div>' + `<p class="cl-q" style="text-align:center">${nbFautes === 0 ? 'Parfait, aucune faute !' : 'Bien joué !'}<br>+${gain} ⭐</p>` +
         (window.texteSerie ? `<div class="cl-info">${window.texteSerie()}</div>` : '') +
         (idx + 1 < TOTAL ? '<p style="text-align:center">🔓 Leçon suivante débloquée</p>' : '<p style="text-align:center">🏆 Tu as fini les 100 leçons !</p>') +
         '<button class="cl-go" id="clNext">Continuer</button>';
