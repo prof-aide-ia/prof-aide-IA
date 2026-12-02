@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "mode": "toto+claude",
   "model": "claude-haiku-5-5"
 }
