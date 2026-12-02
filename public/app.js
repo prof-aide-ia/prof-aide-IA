@@ -2216,17 +2216,15 @@ async function askMonIA(eleveText) {
     return askClaudeForMonIA(r.askClaude, r.again);
   }
   // Claude relit la reponse de Toto ; si elle peut etre meilleure, l'eleve recoit la version amelioree
-  if (r.reviewable && r.notion) {
-    const better = await reviewTotoAnswer(eleveText, r);
-    if (better) {
-      bubbleText.textContent = better.text;
-      if (better.tableau) writeOnBoard(better.tableau);
-      await speak(better.text);
-      setStatus(null, t('statusWaiting'));
-      return;
-    }
-  }
+  // Le prof parle tout de suite ; Claude verifie en meme temps et corrige apres si besoin
+  const review = r.reviewable && r.notion ? reviewTotoAnswer(eleveText, r) : Promise.resolve(null);
   await speak(r.reponse);
+  const better = await review;
+  if (better) {
+    bubbleText.textContent = '✏️ ' + better.text;
+    if (better.tableau) writeOnBoard(better.tableau);
+    await speak(better.text);
+  }
   setStatus(null, t('statusWaiting'));
 }
 

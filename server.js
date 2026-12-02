@@ -578,7 +578,7 @@ app.post('/api/demande-claude', async (req, res) => {
 
 Explique la notion simplement, avec un ton chaleureux de prof (tutoiement, phrases courtes, mots adaptes a son age). Donne un exemple concret de la vie de tous les jours. Si la question est un exercice precis (un calcul, une question de devoir), NE donne PAS le resultat final : explique la methode a la place.
 
-Pour etre sur de ne pas te tromper, fais d'abord une recherche internet (seuls des sites fiables sont autorises : sites scolaires, dictionnaires, organismes scientifiques et officiels). Appuie ton explication sur ce que tu y trouves.
+Ne dis que des choses dont tu es sur (comme dans un manuel scolaire).
 
 Reponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format exact :
 {"mots": ["3 a 6 mots-cles en minuscules sans accents, precis, que l'eleve pourrait utiliser pour reposer cette question"], "titre": "titre court de la notion", "texte": "explication en 1 a 3 phrases", "exemple": "un exemple concret de la vie de tous les jours", "astuce": "une astuce pour retenir", "tableau": "resume de 60 caracteres max", "source": "l'adresse de la page fiable la plus utile, ou null"}
@@ -587,11 +587,8 @@ Si la question n'a rien a voir avec l'ecole ou n'est pas correcte, reponds {"hor
   try {
     // D'abord avec la recherche sur les sites fiables ; si la recherche n'est pas disponible, sans elle
     let raw, sources = [];
-    try {
-      ({ text: raw, sources } = await callClaudeWeb(system, [{ role: 'user', content: contexte + q }], 1500));
-    } catch {
-      raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 700);
-    }
+    // Pour repondre le plus vite possible : pas de recherche internet (Claude repond directement)
+    raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 700);
     // Avec la recherche internet, Claude ajoute parfois du texte autour du JSON : on prend juste le JSON
     const lireJson = (t) => { try { const x = String(t || ''); return JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1)); } catch { return null; } };
     let n = lireJson(raw);
