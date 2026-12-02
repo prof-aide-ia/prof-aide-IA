@@ -430,6 +430,13 @@ app.post('/api/chat', async (req, res) => {
 // Toto repond tout seul ; Claude verifie sa reponse. Si elle peut etre meilleure, l'eleve recoit la version
 // amelioree et Toto la garde a la place de l'ancienne. Claude lui laisse aussi un conseil.
 const CONSEILS_KEY = '_conseils_toto';
+// Pour economiser la cle Claude : une reponse de Toto deja jugee bonne n'est plus reverifiee.
+// (meme notion + meme question = deja vu ; une notion jugee bonne 3 fois = Toto la connait bien)
+const REVUES_OK_KEY = '_revues_ok';
+let revuesOk = null;
+const cleNotion = (n) => n.mots.map((m) => stripAcc(String(m))).slice(0, 3).join('|').slice(0, 80);
+const cleQuestion = (q) => stripAcc(q).replace(/[^a-z0-9 ]/g, ' ').split(/s+/).filter((w) => w.length > 2).sort().join(' ').slice(0, 120);
+async function lireRevuesOk() { if (!revuesOk) revuesOk = ((await readAccount(REVUES_OK_KEY)) || {}).notions || {}; return revuesOk; }
 app.post('/api/revue-toto', async (req, res) => {
   if (settings.mode === 'toto' || !API_KEY) return res.json({ skip: true });
   const { question, reponse, notion, grade, subject, history } = req.body || {};
@@ -438,14 +445,19 @@ app.post('/api/revue-toto', async (req, res) => {
   }
   const q = question.trim().slice(0, 300);
   if (!q || REGLES_TOTO.verifier(q)) return res.json({ skip: true });
+  const ok = await lireRevuesOk();
+  const kn = cleNotion(notion), kq = cleQuestion(q);
+  const deja = ok[kn];
+  if (deja && (deja.n >= 3 || (deja.qs || []).includes(kq))) return res.json({ bonne: true, dejaVerifie: true });
   const system = `Tu es un professeur expérimenté qui relit les réponses de "Toto", la petite IA de prof d'un site d'aide aux devoirs pour enfants. Un élève${grade ? ` de ${grade}` : ''} (matière : ${subject || 'non précisée'}) a posé une question et Toto a répondu.
 Vérifie que la réponse de Toto est juste, qu'elle répond vraiment à la question de l'élève, et qu'elle est adaptée à son âge.
 Règles : tutoiement, phrases courtes, un exemple de la vie de tous les jours (pas toujours la pizza). Si la question est un exercice précis, ne donne jamais le résultat final : explique seulement la méthode.
 Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
-- si la réponse de Toto est déjà bonne : {"bonne": true, "conseil": "en une phrase, ce que Toto aurait pu ajouter ou mieux faire"}
-- sinon : {"bonne": false, "meme_sujet": true si Toto parlait bien du sujet de la question mais s'est trompé ou a mal expliqué / false s'il a répondu à côté (sur un autre sujet), "mots": ["3 à 6 mots-clés en minuscules sans accents qui décrivent le sujet de la QUESTION"], "conseil": "en une phrase, ce que Toto aurait dû faire", "texte": "la bonne explication de ce que l'élève a demandé, en 1 à 3 phrases", "exemple": "un exemple concret de la vie de tous les jours", "astuce": "une astuce pour retenir", "tableau": "résumé de 60 caractères maximum"}`;
+REPONSE COURTE pour économiser : pas de blabla.
+- si la réponse de Toto est déjà bonne : {"bonne": true, "conseil": "10 mots maximum"}
+- sinon : {"bonne": false, "meme_sujet": true si Toto parlait bien du sujet de la question mais s'est trompé ou a mal expliqué / false s'il a répondu à côté (sur un autre sujet), "mots": ["3 à 6 mots-clés en minuscules sans accents qui décrivent le sujet de la QUESTION"], "conseil": "la faute de Toto en UNE phrase courte (15 mots maximum), par exemple : Faux, car la lave c'est le magma une fois sorti.", "texte": "la bonne explication en 1 ou 2 phrases courtes", "exemple": "un exemple très court (facultatif)", "tableau": "résumé de 60 caractères maximum"}`;
   try {
-    const raw = await callClaude(system, [{ role: 'user', content: `${conversationContext(history)}Question de l'élève : ${q}\n\nRéponse de Toto : ${reponse.slice(0, 1200)}` }], 600);
+    const raw = await callClaude(system, [{ role: 'user', content: `${conversationContext(history)}Question de l'élève : ${q}\n\nRéponse de Toto : ${reponse.slice(0, 1200)}` }], 350);
     const r = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
     const clean = (s, max) => (typeof s === 'string' && s.trim() ? s.trim().slice(0, max) : undefined);
     const today = new Date().toISOString().slice(0, 10);
@@ -456,7 +468,14 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
       const list = [...(Array.isArray(saved.list) ? saved.list : []), entry].slice(-200);
       await writeAccount({ key: CONSEILS_KEY, list });
     }
-    if (r.bonne !== false || !clean(r.texte, 600)) return res.json({ bonne: true, conseil });
+    if (r.bonne !== false || !clean(r.texte, 600)) {
+      const e = ok[kn] || { n: 0, qs: [] };
+      if (!e.qs.includes(kq)) { e.n++; e.qs = [...e.qs, kq].slice(-10); }
+      ok[kn] = e;
+      const cles = Object.keys(ok); if (cles.length > 3000) delete ok[cles[0]];
+      writeAccount({ key: REVUES_OK_KEY, notions: ok }).catch(() => {});
+      return res.json({ bonne: true, conseil });
+    }
     // Toto a repondu a cote : on ne touche pas a sa notion, on en cree une nouvelle avec les mots de la question
     const sameTopic = r.meme_sujet !== false;
     const ownWords = (Array.isArray(r.mots) ? r.mots : []).map(stripAcc).filter((m) => m.length >= 3 && m.length <= 40 && !GENERIC_WORDS.has(m)).slice(0, 6);
