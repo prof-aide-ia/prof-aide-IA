@@ -47,7 +47,7 @@
     let niv = null;
     if (nom) { try { niv = await (await fetch('/api/niveau', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: moi() }) })).json(); } catch (e) {} }
     const J = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-    const nivHtml = niv ? `<div class="th-niv"><div class="big">🎓 Niveau ${niv.niveau} · ${esc(niv.nom)}</div><div class="th-days">${J.map((x, k) => `<span class="${k < niv.jours ? 'ok' : ''}">${k < niv.jours ? '✅' : x}</span>`).join('')}</div><small>${niv.jours >= 7 ? '🎉 Semaine parfaite ! Tu monteras au niveau ' + (niv.niveau + 1) + ' lundi.' : 'Gagne des étoiles 7 jours sur 7 pour monter au niveau ' + (niv.niveau + 1) + ' lundi. Encore ' + (7 - niv.jours) + ' jour(s) !'}</small></div>` : '';
+    const nivHtml = niv ? `<div class="th-niv"><div class="big">🎓 Niveau ${niv.niveau} · ${esc(niv.nom)}</div><div class="th-days">${J.map((x, k) => `<span class="${k < niv.jours ? 'ok' : ''}">${k < niv.jours ? '✅' : x}</span>`).join('')}</div><small>${niv.niveau >= 15 ? '🏆 Niveau maximum : tu es tout en haut, bravo !' : niv.jours >= 7 ? '🎉 Semaine parfaite ! Tu monteras au niveau ' + (niv.niveau + 1) + ' lundi.' : 'Gagne des étoiles 7 jours sur 7 pour monter au niveau ' + (niv.niveau + 1) + ' lundi. Encore ' + (7 - niv.jours) + ' jour(s) !'}</small></div>` : '';
     const MENTIONS = [['🎖️', 'Félicitations du prof'], ['🏅', 'Compliments'], ['🎗️', 'Encouragements']];
     let html = '<div class="cl-top"><h2>🏫 Tableau d\'honneur</h2><button class="cl-close" data-x="1">✖</button></div>' + nivHtml + '<div class="th-board">' +
       `<div class="th-title">Tableau d'honneur</div><div class="th-date">Semaine du ${esc(debut)} · on efface le tableau dans ${jours} jour(s)</div>`;

@@ -1503,14 +1503,15 @@ function semaineActuelle() {
   const d = new Date(); const lundi = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)));
   return lundi.toISOString().slice(0, 10);
 }
-const NIVEAUX_NOMS = ['Apprenti', 'Élève', 'Bon élève', 'Très bon élève', 'Excellent', 'Expert', 'Maître', 'Génie', 'Super génie', 'Légende'];
-const nomNiveau = (n) => (n <= NIVEAUX_NOMS.length ? NIVEAUX_NOMS[n - 1] : 'Légende ' + (n - NIVEAUX_NOMS.length + 1));
+const NIVEAUX_NOMS = ['Apprenti', 'Élève', 'Bon élève', 'Très bon élève', 'Excellent', 'Expert', 'Champion', 'Maître', 'Grand maître', 'Savant', 'Génie', 'Super génie', 'Prodige', 'Légende', 'Prof Aide IA'];
+const nomNiveau = (n) => NIVEAUX_NOMS[Math.min(n, NIVEAUX_NOMS.length) - 1]; // 15 niveaux, le dernier est le plus haut
 // Le niveau a jour : +1 si la semaine precedente a ete faite 7 jours sur 7
 function niveauDe(a) {
   let n = Number.isInteger(a.niveau) && a.niveau > 0 ? a.niveau : 1;
   const sj = a.semaineJours;
   // (la semaine finie n'est comptee qu'une fois : au prochain gain d'etoiles, on repart sur une semaine neuve)
   if (sj && sj.semaine !== semaineActuelle() && Array.isArray(sj.jours) && sj.jours.length >= 7) n += 1;
+  n = Math.min(n, 15);
   return n;
 }
 app.post('/api/niveau', safe(async (req, res) => {
