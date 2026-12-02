@@ -1550,13 +1550,32 @@ app.post('/api/account/skins', safe(async (req, res) => {
   }
   res.json({ achetes: sk.achetes || [], choix: sk.choix || {} });
 }));
+// Mon visage : seulement des petits nombres (choix dans des listes), rien d'autre n'est garde
+const VISAGE_LIM = { peau: 6, cheveux: 7, chevC: 10, yeux: 5, bouche: 5, acc: 7, fond: 8 };
+function visagePropre(v) {
+  if (!v || typeof v !== 'object') return null;
+  const o = {};
+  for (const [k, max] of Object.entries(VISAGE_LIM)) { const n = Number(v[k]); if (!Number.isInteger(n) || n < 0 || n >= max) return null; o[k] = n; }
+  return o;
+}
+app.post('/api/account/visage', safe(async (req, res) => {
+  const { name, code, visage } = req.body || {};
+  const account = await checkLogin(name, code);
+  if (!account) return res.status(401).json({ error: 'Compte introuvable' });
+  if (visage !== undefined) {
+    const v = visagePropre(visage);
+    if (!v) return res.status(400).json({ error: 'Visage invalide' });
+    account.visage = v; await writeAccount(account); classementCache.t = 0;
+  }
+  res.json({ visage: account.visage || null });
+}));
 let classementCache = { t: 0, data: null };
 app.get('/api/classement', safe(async (req, res) => {
   if (!classementCache.data || Date.now() - classementCache.t > 60000) {
     const sem = semaineActuelle();
     const list = (await listAccounts())
       .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
-      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a) }))
+      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a), visage: visagePropre(a.visage) }))
       .sort((x, y) => y.xp - x.xp).slice(0, 50);
     classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
   }
