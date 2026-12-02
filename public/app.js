@@ -652,6 +652,7 @@ async function loadAdminReviewsAndIdeas() {
 
 async function loadAdminList() {
   loadAdminReviewsAndIdeas();
+  if (window.chargerAdminLangues) window.chargerAdminLangues();
   loadAdminSettings();
   loadAdminStats();
   adminError.style.display = 'none';

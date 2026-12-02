@@ -1197,6 +1197,111 @@ app.post('/api/admin/ideas', safe(async (req, res) => {
   res.json({ ideas: (((await readAccount(IDEAS_KEY)) || {}).list || []).slice(-50).reverse() });
 }));
 
+// ============ Cours de langues (facon Duolingo) ============
+// Les lecons sont fabriquees une seule fois par Claude, puis gardees (cle _lecon_<langue>_<numero>).
+const LANGUES_BASE = {
+  en: { nom: 'Anglais', drapeau: '🇬🇧', voix: 'en-GB' }, es: { nom: 'Espagnol', drapeau: '🇪🇸', voix: 'es-ES' },
+  de: { nom: 'Allemand', drapeau: '🇩🇪', voix: 'de-DE' }, it: { nom: 'Italien', drapeau: '🇮🇹', voix: 'it-IT' },
+  pt: { nom: 'Portugais', drapeau: '🇵🇹', voix: 'pt-PT' }, mg: { nom: 'Malgache', drapeau: '🇲🇬', voix: 'mg' },
+  zh: { nom: 'Chinois', drapeau: '🇨🇳', voix: 'zh-CN' }, ja: { nom: 'Japonais', drapeau: '🇯🇵', voix: 'ja-JP' },
+  ar: { nom: 'Arabe', drapeau: '🇸🇦', voix: 'ar-SA' },
+};
+const LANGUES_OK_KEY = '_langues_ok';
+const LANGUES_DEMANDES_KEY = '_langues_demandes';
+const THEMES_LECONS = ['Bonjour !', 'Les couleurs', 'Les animaux', 'Les nombres de 1 à 10', 'La famille', 'La nourriture',
+  'Se présenter', 'Les jours de la semaine', 'Le corps', "L'école", 'Les vêtements', 'La maison', 'Les boissons', 'Les fruits',
+  'Les légumes', 'La météo', 'Les mois et saisons', "L'heure", 'Les sports', 'Les loisirs', 'La ville', 'Les transports',
+  'Les métiers', 'Les émotions', 'Les verbes du quotidien', 'Au restaurant', 'Faire les courses', 'Les nombres de 11 à 100',
+  'La nature', 'Les animaux de la ferme', 'Les animaux sauvages', 'La cuisine', 'La salle de classe', 'Les adjectifs',
+  'Les contraires', 'Demander son chemin', 'Le voyage', 'La santé', 'Les fêtes', 'La musique', 'Les couleurs et formes',
+  "Parler de ses goûts", 'Le passé : hier', 'Le futur : demain', 'La technologie', 'Les pays', 'La plage', 'La montagne',
+  'Les questions', 'Révision générale', 'Les amis', 'Les sentiments', 'Le temps libre', 'La chambre', 'Les animaux de compagnie',
+  'Le petit-déjeuner', 'Le déjeuner', 'Le dîner', 'Les desserts', 'Les magasins', "L'argent", 'Les vacances', "L'aéroport",
+  "L'hôtel", 'La gare', 'Le corps et la santé', 'Le sport à l\'école', 'Les sciences', 'Les mathématiques', "L'histoire",
+  'La géographie', 'Les arts', 'Le cinéma', 'Les livres', 'Les jeux', 'Le jardin', 'Les insectes', 'La mer', "L'espace",
+  'Les planètes', 'Le climat', "L'écologie", 'Les métiers 2', 'La police et les secours', "L'hôpital", 'La poste',
+  'Le téléphone', 'Internet', 'Les réseaux et la sécurité', 'Les règles de politesse', 'Raconter sa journée',
+  'Décrire une personne', 'Décrire un lieu', 'Donner son avis', 'Inviter un ami', 'Les anniversaires', 'Les traditions',
+  'Les grandes villes', 'Grande révision'];
+const leconsEnCours = new Map();
+
+async function languesDispo() {
+  const ok = ((await readAccount(LANGUES_OK_KEY)) || {}).list || [];
+  const out = { ...LANGUES_BASE };
+  for (const l of ok) if (l && l.id && !out[l.id]) out[l.id] = { nom: l.nom, drapeau: '🌍', voix: l.voix || '' };
+  return out;
+}
+
+app.get('/api/langues', safe(async (req, res) => {
+  res.json({ langues: await languesDispo(), themes: THEMES_LECONS });
+}));
+
+app.post('/api/langues/lecon', safe(async (req, res) => {
+  const { langue } = req.body || {};
+  const n = Math.floor(Number((req.body || {}).n));
+  const langues = await languesDispo();
+  if (!langues[langue] || !(n >= 1 && n <= THEMES_LECONS.length)) return res.status(400).json({ error: 'Leçon inconnue.' });
+  const key = '_lecon_' + langue + '_' + n;
+  const deja = await readAccount(key);
+  if (deja && Array.isArray(deja.mots)) return res.json(deja);
+  if (!API_KEY) return res.status(503).json({ error: 'Le prof Claude n\'est pas branché.' });
+  if (!leconsEnCours.has(key)) {
+    const L = langues[langue];
+    const system = 'Tu fabriques une leçon de langue pour des enfants français de 8 à 14 ans, comme une application de langues. Réponds UNIQUEMENT avec du JSON valide.';
+    const prompt = 'Langue : ' + L.nom + '. Leçon numéro ' + n + ' sur ' + THEMES_LECONS.length + ', thème : "' + THEMES_LECONS[n - 1] + '". ' +
+      'Donne 8 mots ou petites expressions faciles du thème, et 4 phrases très courtes (3 à 6 mots) qui utilisent ces mots. ' +
+      'Format : {"voix":"code BCP-47 de la langue","mots":[["mot français","traduction","prononciation en lettres latines si l\'écriture n\'est pas latine, sinon \"\""]],"phrases":[["phrase française","traduction","prononciation ou \"\""]]}. ' +
+      'Les traductions doivent être exactes et naturelles. Pas de majuscule inutile.';
+    leconsEnCours.set(key, (async () => {
+      const txt = await callClaude(system, [{ role: 'user', content: prompt }], 1500);
+      const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+      const clean = (a, max) => (Array.isArray(a) ? a : []).filter((x) => Array.isArray(x) && x[0] && x[1]).slice(0, max)
+        .map((x) => [String(x[0]).slice(0, 80), String(x[1]).slice(0, 80), String(x[2] || '').slice(0, 80)]);
+      const lecon = { key, titre: THEMES_LECONS[n - 1], voix: String(j.voix || L.voix || '').slice(0, 12), mots: clean(j.mots, 10), phrases: clean(j.phrases, 6) };
+      if (lecon.mots.length < 4) throw new Error('lecon_vide');
+      await writeAccount(lecon);
+      return lecon;
+    })().finally(() => setTimeout(() => leconsEnCours.delete(key), 1000)));
+  }
+  try { res.json(await leconsEnCours.get(key)); } catch (e) { res.status(502).json({ error: 'La leçon n\'a pas pu être fabriquée, réessaie.' }); }
+}));
+
+// Un eleve demande une langue qui n'est pas dans la liste : l'admin dit oui ou non
+const langueHits = new Map();
+app.post('/api/langues/demande', safe(async (req, res) => {
+  const nom = String((req.body || {}).langue || '').trim().slice(0, 40);
+  if (nom.length < 2) return res.status(400).json({ error: 'Écris le nom de la langue.' });
+  const now = Date.now();
+  const hits = (langueHits.get(req.ip) || []).filter((t) => now - t < 3600000);
+  if (hits.length >= 5) return res.status(429).json({ error: 'Trop de demandes, réessaie plus tard.' });
+  hits.push(now); langueHits.set(req.ip, hits);
+  const saved = (await readAccount(LANGUES_DEMANDES_KEY)) || {};
+  const list = (Array.isArray(saved.list) ? saved.list : []);
+  if (!list.some((d) => d.nom.toLowerCase() === nom.toLowerCase())) list.push({ nom, date: new Date().toISOString().slice(0, 10) });
+  await writeAccount({ key: LANGUES_DEMANDES_KEY, list: list.slice(-100) });
+  res.json({ ok: true });
+}));
+
+app.post('/api/admin/langues', safe(async (req, res) => {
+  if (!(await checkAdmin(req, res))) return;
+  const { accepter, refuser } = req.body || {};
+  const dem = (await readAccount(LANGUES_DEMANDES_KEY)) || {};
+  let demandes = Array.isArray(dem.list) ? dem.list : [];
+  const okSaved = (await readAccount(LANGUES_OK_KEY)) || {};
+  const ok = Array.isArray(okSaved.list) ? okSaved.list : [];
+  const cible = String(accepter || refuser || '');
+  if (cible) {
+    demandes = demandes.filter((d) => d.nom !== cible);
+    await writeAccount({ key: LANGUES_DEMANDES_KEY, list: demandes });
+    if (accepter) {
+      const id = 'x' + cible.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '').slice(0, 20);
+      if (!ok.some((l) => l.id === id) && id.length > 1) ok.push({ id, nom: cible.slice(0, 40), voix: '' });
+      await writeAccount({ key: LANGUES_OK_KEY, list: ok });
+    }
+  }
+  res.json({ demandes, ajoutees: ok });
+}));
+
 app.post('/api/admin/stats', safe(async (req, res) => {
   if (!(await checkAdmin(req, res))) return;
   const accounts = (await listAccounts()).filter((a) => a && a.salt);
