@@ -15,11 +15,20 @@
   .extra-buttons .extra-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
   .extra-buttons .extra-btn.active{outline:3px solid #ffd54a;outline-offset:2px}
   .extra-buttons .eb-ic{font-size:2.1em;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+  .activites-large{max-width:1076px;margin:16px auto 24px;background:var(--panel,#fff);border-radius:16px;box-shadow:0 8px 24px rgba(90,63,214,.12);padding:14px 16px 18px;box-sizing:border-box}
+  .activites-large .extra-buttons{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));margin-top:10px}
+  .activites-large .extra-titre{margin-top:0!important}
   .extra-titre{margin:16px 0 0;font-weight:900;color:var(--accent-dark,#5b3fd1);font-size:.95em}`;
   document.head.appendChild(css);
   if (!document.querySelector('.extra-titre')) {
     const t = document.createElement('div'); t.className = 'extra-titre'; t.textContent = '✨ Toutes les activités';
-    zone.parentNode.insertBefore(t, zone);
+    // les tuiles vont sous le prof ET le tableau, sur toute la largeur
+    const espace = document.querySelector('#mainApp .workspace');
+    if (espace) {
+      const large = document.createElement('div'); large.className = 'activites-large';
+      large.append(t, zone);
+      espace.parentNode.insertBefore(large, espace.nextSibling);
+    } else zone.parentNode.insertBefore(t, zone);
   }
   // met l'emoji en grand au-dessus du texte
   const emo = /^(\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*)\s*/u;
