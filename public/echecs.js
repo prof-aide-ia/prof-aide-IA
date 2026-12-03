@@ -154,7 +154,8 @@
     if (!enEchec(s, s.tour)) { msg = '🤝 Pat : match nul !'; return true; }
     const gagnant = s.tour === 'w' ? 'noirs' : 'blancs';
     if (mode === 'ordi') {
-      if (s.tour === 'b') { const e = NIVEAUX[niveau][1]; msg = '🏆 Échec et mat ! Tu as battu l\'ordinateur : +' + e + ' ⭐'; try { P().addStars(e); if (window.marquerSerie) window.marquerSerie(); } catch (er) {} }
+      if (s.tour === 'b') { const e = NIVEAUX[niveau][1]; msg = '🏆 Échec et mat ! Tu as battu l\'ordinateur : +' + e + ' ⭐'; try { const v = JSON.parse(localStorage.getItem('echecsVictoires') || '{}'); v.total = (v.total || 0) + 1; if (niveau === 2) v.difficile = (v.difficile || 0) + 1; localStorage.setItem('echecsVictoires', JSON.stringify(v)); } catch (er) {}
+        try { P().addStars(e); if (window.marquerSerie) window.marquerSerie(); } catch (er) {} }
       else msg = '😅 Échec et mat… l\'ordinateur a gagné. Réessaie !';
     } else msg = '🏆 Échec et mat ! Les ' + gagnant + ' ont gagné !';
     return true;

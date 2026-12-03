@@ -1570,6 +1570,34 @@ app.post('/api/account/visage', safe(async (req, res) => {
   }
   res.json({ visage: account.visage || null });
 }));
+// Mes amis : je garde seulement la liste des cles des comptes amis (30 maximum).
+// On ne montre d'eux que ce qui est deja public sur le tableau d'honneur.
+app.post('/api/amis', safe(async (req, res) => {
+  const { name, code, ajouter, retirer } = req.body || {};
+  const account = await checkLogin(name, code);
+  if (!account) return res.status(401).json({ error: 'Compte introuvable' });
+  let liste = Array.isArray(account.amis) ? account.amis.filter((k) => typeof k === 'string') : [];
+  if (typeof ajouter === 'string' && ajouter.trim()) {
+    const k = nameKey(ajouter);
+    const ami = k && await readAccount(k);
+    if (!ami || !ami.salt || ami.blocked) return res.status(404).json({ error: 'Je ne trouve pas ce compte. Vérifie le prénom.' });
+    if (ami.key === account.key || k === nameKey(account.name)) return res.status(400).json({ error: 'Tu ne peux pas être ton propre ami 😄' });
+    if (!liste.includes(k)) { if (liste.length >= 30) return res.status(400).json({ error: 'Tu as déjà 30 amis !' }); liste.push(k); }
+    account.amis = liste; await writeAccount(account);
+  }
+  if (typeof retirer === 'string' && retirer.trim()) {
+    const k = nameKey(retirer);
+    liste = liste.filter((x) => x !== k); account.amis = liste; await writeAccount(account);
+  }
+  const sem = semaineActuelle();
+  const amis = [];
+  for (const k of liste) {
+    const a = await readAccount(k);
+    if (!a || !a.salt || a.blocked) continue;
+    amis.push({ name: a.name, niveau: niveauDe(a), xp: a.xp && a.xp.semaine === sem ? a.xp.v : 0, avatar: avatarDe(a), visage: visagePropre(a.visage) });
+  }
+  res.json({ amis });
+}));
 // Mon zoo : seulement la liste des numeros d'animaux achetes
 const ZOO_NB = 43;
 app.post('/api/account/zoo', safe(async (req, res) => {
