@@ -1599,11 +1599,13 @@ let classementCache = { t: 0, data: null };
 app.get('/api/classement', safe(async (req, res) => {
   if (!classementCache.data || Date.now() - classementCache.t > 60000) {
     const sem = semaineActuelle();
-    const list = (await listAccounts())
+    const comptes = await listAccounts();
+    const list = comptes
       .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
       .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a), visage: visagePropre(a.visage), admin: isAdminAccount(a) }))
       .sort((x, y) => y.xp - x.xp).slice(0, 50);
-    classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
+    const admins = comptes.filter((a) => a && a.salt && isAdminAccount(a)).map((a) => ({ name: a.name, avatar: avatarDe(a), visage: visagePropre(a.visage) }));
+    classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list, admins: comptes ? admins : [] } };
   }
   res.json(classementCache.data);
 }));
