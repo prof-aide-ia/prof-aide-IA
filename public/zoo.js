@@ -66,7 +66,7 @@
       (suivant ? `<div class="zo-barre"><span style="width:${Math.round(((mes.length - NIVEAUX[nv][0]) / (suivant[0] - NIVEAUX[nv][0])) * 100)}%"></span></div><small>Encore ${suivant[0] - mes.length} animal(aux) pour devenir « ${suivant[1]} » et gagner ${decoImg(suivant[2])}</small>` : '<small>🏆 Tu as TOUS les animaux, bravo !</small>') +
       (deco ? `<div class="zo-deco">${deco}</div>` : '') + '</div>' +
       (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
-      (mes.length ? `<button class="cl-go ${dejaPaye ? 'gris' : ''}" id="zoBillets">${dejaPaye ? '🎟️ Billets déjà ramassés aujourd\'hui. Reviens demain !' : '🎟️ Ramasser les billets des visiteurs : +' + billets() + ' ⭐'}</button>` : '<div class="cl-info">Ton zoo est vide ! Achète ton premier animal plus bas 👇</div>');
+      (mes.length ? '' : '<div class="cl-info">Ton zoo est vide ! Achète ton premier animal plus bas 👇</div>');
     // les enclos
     h += '<div class="zo-enclos">';
     ENCLOS.forEach(([nom, c1, c2], e) => {
@@ -111,14 +111,6 @@
       const apres = niveau();
       dessiner(apres > avant ? `🎉 ${em} ${nom} arrive dans ton zoo ! Ton zoo devient « ${NIVEAUX[apres][1]} » et gagne ${decoImg(NIVEAUX[apres][2])} !` : `✅ ${em} ${nom} arrive dans ton zoo !`);
     }));
-    const bb = document.getElementById('zoBillets');
-    if (bb) bb.onclick = () => {
-      let deja = false; try { deja = localStorage.getItem('zooBillets') === aujourdhui(); } catch (e) {}
-      if (deja) return;
-      try { localStorage.setItem('zooBillets', aujourdhui()); } catch (e) {}
-      if (P()) P().addStars(billets());
-      dessiner('🎟️ Les visiteurs ont payé leurs billets : +' + billets() + ' ⭐ !');
-    };
   }
   async function envoyer() {
     if (!connecte()) return;
