@@ -1,5 +1,5 @@
 // Mon zoo : on achete des animaux avec ses etoiles. Plus on a d'animaux, plus le zoo grandit
-// (nouveaux decors, plus de visiteurs) et chaque jour les visiteurs donnent des etoiles.
+// (nouveaux decors). Le zoo ne fait pas gagner d etoiles : il sert a les depenser.
 (function () {
   // [emoji, nom, prix, enclos, cri]
   const ANIMAUX = [
@@ -35,7 +35,6 @@
   const garder = () => { try { localStorage.setItem('monZoo', JSON.stringify(mes)); } catch (e) {} };
   const niveau = () => { let n = 0; NIVEAUX.forEach((x, i) => { if (mes.length >= x[0]) n = i; }); return n; };
   const aujourdhui = () => new Date().toISOString().slice(0, 10);
-  const billets = () => (mes.length ? Math.min(40, 2 + mes.length) : 0);
   let filtre = -1;
   // L'animal du createur du site (rien que pour l'admin)
   const estAdmin = () => { try { return Boolean(P() && P().estAdmin); } catch (e) { return false; } };
@@ -60,9 +59,8 @@
   function dessiner(msg) {
     const nv = niveau(), suivant = NIVEAUX[nv + 1];
     const deco = NIVEAUX.slice(1, nv + 1).map((x) => decoImg(x[2])).join(' ');
-    let dejaPaye = false; try { dejaPaye = localStorage.getItem('zooBillets') === aujourdhui(); } catch (e) {}
     let h = `<div class="cl-top"><h2>🦁 Mon zoo</h2><button class="cl-close" data-x="1">✖</button></div>` +
-      `<div class="zo-tete"><div class="zo-nom">${NIVEAUX[nv][1]}</div><div>🐾 ${mes.length} / ${ANIMAUX.length} animaux · 👨‍👩‍👧 ${mes.length * 7} visiteurs par jour</div>` +
+      `<div class="zo-tete"><div class="zo-nom">${NIVEAUX[nv][1]}</div><div>🐾 ${mes.length} / ${ANIMAUX.length} animaux</div>` +
       (suivant ? `<div class="zo-barre"><span style="width:${Math.round(((mes.length - NIVEAUX[nv][0]) / (suivant[0] - NIVEAUX[nv][0])) * 100)}%"></span></div><small>Encore ${suivant[0] - mes.length} animal(aux) pour devenir « ${suivant[1]} » et gagner ${decoImg(suivant[2])}</small>` : '<small>🏆 Tu as TOUS les animaux, bravo !</small>') +
       (deco ? `<div class="zo-deco">${deco}</div>` : '') + '</div>' +
       (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
