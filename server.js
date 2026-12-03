@@ -1368,7 +1368,7 @@ app.post('/api/cours/plan', safe(async (req, res) => {
       'Le cours complet de "' + c.m + '" pour un élève de ' + c.classe + ' en France a ' + NB_LECONS_COURS + ' petites leçons, du plus simple au plus dur : le programme officiel, puis des révisions, exercices et défis pour aller plus loin. ' +
       'Donne les titres des leçons ' + (ch * PAR_CHAPITRE + 1) + ' à ' + ((ch + 1) * PAR_CHAPITRE) + ' (donc ' + PAR_CHAPITRE + ' titres, sans répéter les précédents). ' +
       (avant.length ? 'Les dernières leçons avant étaient : ' + avant.join(' ; ') + '. ' : '') +
-      'Si ce n\'est pas une vraie matière scolaire, réponds {"titres":[]}. Format : {"titres":[{"titre":"titre court","emoji":"un emoji"}]}' }], 4000);
+      'Même si cette matière n\'est pas au programme de cette classe, fais quand même un vrai cours adapté à l\'âge de l\'élève (des découvertes simples pour les petits). Réponds {"titres":[]} seulement si ce n\'est pas du tout une matière (un mot au hasard). Format : {"titres":[{"titre":"titre court","emoji":"un emoji"}]}' }], 4000);
     const j = jsonDe(txt);
     const titres = (Array.isArray(j.titres) ? j.titres : []).filter((t) => t && t.titre).slice(0, PAR_CHAPITRE)
       .map((t) => ({ titre: String(t.titre).slice(0, 70), emoji: String(t.emoji || '📘').slice(0, 4) }));
@@ -1530,7 +1530,7 @@ const SKINS_OK = {
   balloons: { 'ba-crayon': 1, 'ba-arc': 1, 'ba-baguette': 1 },
 };
 const SkinsPool = require('./public/skins-pool.js');
-const skinExiste = (id) => (Boolean(SkinsPool.emoji(id)) && id !== 'ad-createur') || Object.values(SKINS_OK).some((c) => Object.prototype.hasOwnProperty.call(c, id));
+const skinExiste = (id) => (Boolean(SkinsPool.emoji(id)) && !/^ad-/.test(id)) || Object.values(SKINS_OK).some((c) => Object.prototype.hasOwnProperty.call(c, id));
 const avatarDe = (a) => { const id = a.skins && a.skins.choix && a.skins.choix.avatar; return (id && (SKINS_OK.avatar[id] || SkinsPool.emoji(id))) || ''; };
 app.post('/api/account/skins', safe(async (req, res) => {
   const { name, code, achetes, choix } = req.body || {};
@@ -1541,7 +1541,7 @@ app.post('/api/account/skins', safe(async (req, res) => {
     if (Array.isArray(achetes)) sk.achetes = [...new Set([...(sk.achetes || []), ...achetes.filter((x) => typeof x === 'string' && skinExiste(x))])].slice(0, 100);
     if (choix && typeof choix === 'object') {
       const c = {};
-      for (const [cat, id] of Object.entries(choix)) if (cat === 'avatar' && id === 'ad-createur' && isAdminAccount(account)) c[cat] = id;
+      for (const [cat, id] of Object.entries(choix)) if (cat === 'avatar' && /^ad-/.test(id) && SkinsPool.emoji(id) && isAdminAccount(account)) c[cat] = id;
       else if (SKINS_OK[cat] && (SKINS_OK[cat][id] || (cat === 'avatar' && SkinsPool.emoji(id))) && sk.achetes.includes(id)) c[cat] = id;
       sk.choix = c;
     }
@@ -1552,7 +1552,7 @@ app.post('/api/account/skins', safe(async (req, res) => {
   res.json({ achetes: sk.achetes || [], choix: sk.choix || {} });
 }));
 // Mon visage : seulement des petits nombres (choix dans des listes), rien d'autre n'est garde
-const VISAGE_LIM = { peau: 6, cheveux: 7, chevC: 10, yeux: 5, bouche: 5, acc: 7, fond: 8, dessin: 51 };
+const VISAGE_LIM = { peau: 6, cheveux: 7, chevC: 10, yeux: 5, bouche: 5, acc: 7, fond: 8, dessin: 341 };
 function visagePropre(v) {
   if (!v || typeof v !== 'object') return null;
   const o = {};
@@ -1569,6 +1569,19 @@ app.post('/api/account/visage', safe(async (req, res) => {
     account.visage = v; await writeAccount(account); classementCache.t = 0;
   }
   res.json({ visage: account.visage || null });
+}));
+// Mon zoo : seulement la liste des numeros d'animaux achetes
+const ZOO_NB = 43;
+app.post('/api/account/zoo', safe(async (req, res) => {
+  const { name, code, zoo } = req.body || {};
+  const account = await checkLogin(name, code);
+  if (!account) return res.status(401).json({ error: 'Compte introuvable' });
+  if (Array.isArray(zoo)) {
+    const ok = zoo.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < ZOO_NB);
+    account.zoo = [...new Set([...(account.zoo || []), ...ok])].sort((a, b) => a - b);
+    await writeAccount(account);
+  }
+  res.json({ zoo: account.zoo || [] });
 }));
 // L'admin donne un skin a un joueur
 app.post('/api/admin/donner-skin', safe(async (req, res) => {
@@ -1588,7 +1601,7 @@ app.get('/api/classement', safe(async (req, res) => {
     const sem = semaineActuelle();
     const list = (await listAccounts())
       .filter((a) => a && a.salt && !a.blocked && !isAdminAccount(a) && a.xp && a.xp.semaine === sem && a.xp.v > 0)
-      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a), visage: visagePropre(a.visage) }))
+      .map((a) => ({ name: a.name, grade: a.grade || '', xp: a.xp.v, niveau: niveauDe(a), nomNiveau: nomNiveau(niveauDe(a)), avatar: avatarDe(a), visage: visagePropre(a.visage), admin: isAdminAccount(a) }))
       .sort((x, y) => y.xp - x.xp).slice(0, 50);
     classementCache = { t: Date.now(), data: { semaine: sem, joueurs: list } };
   }

@@ -20,7 +20,7 @@
   const trouver = (id) => {
     for (const c of CAT) for (const it of c.items) if (it[0] === id) return { c, it };
     const e = window.SkinsPool && SkinsPool.emoji(id);
-    return e ? { c: { cat: 'avatar' }, it: [id, e, id === 'ad-createur' ? 0 : 80] } : null;
+    return e ? { c: { cat: 'avatar' }, it: [id, e, /^ad-/.test(id) ? 0 : 80] } : null;
   };
   // La vitrine qui change : 6 personnages du mois, 2 rares du jour (et les miens, pour toujours)
   function sectionsVitrine() {
@@ -36,7 +36,7 @@
     const out = [];
     if (noel) out.push({ cat: 'avatar', titre: '🎄 Boutique de Noël : seulement en décembre, elle change chaque jour !', items: noel, sans: true });
     let admin = false; try { admin = Boolean(P() && P().estAdmin); } catch (e) {}
-    if (admin) out.push({ cat: 'avatar', titre: '👑 Rien que pour toi (créateur du site)', items: [['ad-createur', 'icone-prof-aide-ia.png', 0]], sans: true });
+    if (admin) out.push({ cat: 'avatar', titre: '👑 Rien que pour toi (créateur du site)', items: [['ad-admin', 'skins/admin.webp', 0], ['ad-createur', 'icone-prof-aide-ia.png', 0]], sans: true });
     out.push(
       { cat: 'avatar', titre: '⚡ Personnages du jour : rares, ils partent dans ' + heures + ' h !', items: v.jour, sans: true },
       { cat: 'avatar', titre: '📅 Personnages du mois : ils partent dans ' + jours + ' jour(s)', items: v.mois, sans: true },

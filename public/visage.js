@@ -10,8 +10,9 @@
     bouche: ['Sourire', 'Grand sourire', 'Oh !', 'Langue', 'Petit sourire'],
     acc: ['Rien', 'Lunettes', 'Casquette', 'Couronne', 'Nœud', 'Taches de rousseur', 'Bandeau'],
   };
+  const NB_DESSINS = 340;
   const DEF = { peau: 1, cheveux: 1, chevC: 1, yeux: 0, bouche: 0, acc: 0, fond: 0, dessin: 0 };
-  const LIM = { peau: PEAU.length, cheveux: NOMS.cheveux.length, chevC: CHEV_C.length, yeux: NOMS.yeux.length, bouche: NOMS.bouche.length, acc: NOMS.acc.length, fond: FOND.length, dessin: 51 };
+  const LIM = { peau: PEAU.length, cheveux: NOMS.cheveux.length, chevC: CHEV_C.length, yeux: NOMS.yeux.length, bouche: NOMS.bouche.length, acc: NOMS.acc.length, fond: FOND.length, dessin: NB_DESSINS + 1 };
   const propre = (v) => { const o = {}; for (const k of Object.keys(DEF)) { const n = Number(v && v[k]); o[k] = Number.isInteger(n) && n >= 0 && n < LIM[k] ? n : DEF[k]; } return o; };
 
   function svg(v, taille) {
@@ -66,7 +67,8 @@
   let v = get();
   const P = () => window.ProfAide;
   // Les accessoires et les visages dessines avec un chapeau s'achetent avec des etoiles
-  const prix = (k, i) => (k === 'acc' && i > 0 ? 30 : k === 'dessin' && i >= 41 ? 50 : 0);
+  // visages 41-50 (chapeaux) 50, deguisements 51-150 : 40, avec accessoire 151-240 : 30, les autres gratuits
+  const prix = (k, i) => (k === 'acc' && i > 0 ? 30 : k !== 'dessin' ? 0 : i >= 41 && i <= 50 ? 50 : i >= 51 && i <= 150 ? 40 : i >= 151 && i <= 240 ? 30 : 0);
   let achats = []; try { achats = JSON.parse(localStorage.getItem('visageAchats') || '[]') || []; } catch (e) {}
   const aMoi = (k, i) => prix(k, i) === 0 || achats.includes(k + '-' + i);
   const connecte = () => { try { return Boolean(P() && P().compte); } catch (e) { return false; } };
@@ -84,7 +86,7 @@
       `<div style="display:flex;justify-content:center;margin:6px 0 4px"><div style="border-radius:50%;box-shadow:0 6px 0 #d5dbea">${svg(v, 160)}</div></div>` +
       '<p style="text-align:center"><button class="cl-go blue" id="vsHasard" style="width:auto;padding:10px 18px">🎲 Au hasard</button></p>' +
       (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
-      '<h3 style="margin:16px 0 8px">🖼️ Visages dessinés</h3><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto">' + Array.from({ length: 50 }, (_, k) => `<button class="vs-opt ${v.dessin === k + 1 ? 'on' : ''}" data-k="dessin" data-v="${k + 1}" style="position:relative"><img src="visages/visage-${k + 1}.webp" alt="" width="48" height="48" style="border-radius:12px">${aMoi('dessin', k + 1) ? '' : `<span class="vs-prix">${prix('dessin', k + 1)}⭐</span>`}</button>`).join('') + '</div>' +
+      '<h3 style="margin:16px 0 8px">🖼️ Visages dessinés (' + NB_DESSINS + ' !)</h3><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto">' + Array.from({ length: NB_DESSINS }, (_, k) => `<button class="vs-opt ${v.dessin === k + 1 ? 'on' : ''}" data-k="dessin" data-v="${k + 1}" style="position:relative"><img src="visages/visage-${k + 1}.webp" alt="" width="48" height="48" loading="lazy" style="border-radius:12px">${aMoi('dessin', k + 1) ? '' : `<span class="vs-prix">${prix('dessin', k + 1)}⭐</span>`}</button>`).join('') + '</div>' +
       `<h3 style="margin:16px 0 8px">✏️ Ou fabrique ton visage</h3>` + (v.dessin ? '<p><small>Clique sur une couleur ou une forme pour fabriquer ton propre visage.</small></p>' : '') +
       ligne('🎨 Couleur de peau', 'peau', PEAU.length, (i) => rond(PEAU[i])) +
       ligne('💇 Cheveux', 'cheveux', NOMS.cheveux.length, (i) => mini('cheveux', i)) +

@@ -31,6 +31,7 @@
     id = String(id || '');
     let m = /^pe-(\d+)$/.exec(id); if (m) return POOL[Number(m[1])] || '';
     m = /^no-(\d+)$/.exec(id); if (m) return NOEL[Number(m[1]) - 1] || '';
+    if (id === 'ad-admin') return 'skins/admin.webp';
     return id === 'ad-createur' ? CREATEUR : '';
   }
   // En decembre : 10 skins de Noel par jour (ca change chaque jour)
