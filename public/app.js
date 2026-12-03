@@ -3953,13 +3953,27 @@ function drawSpaceGame() {
   gameCtx.font = '24px sans-serif';
   gameCtx.textAlign = 'center';
   spaceGame.meteors.forEach(m => { if (!jeuDessin(8, m.x, m.y - 6, 34)) gameCtx.fillText('☄️', m.x, m.y); });
-  gameCtx.fillStyle = '#4dd8ff';
-  spaceGame.bullets.forEach(b => gameCtx.fillRect(b.x - 2, b.y - 8, 4, 14));
+  const dragonFeu = skin('space', '') === 'boutique/bo-4.webp';
+  if (dragonFeu) {
+    // boules de feu : coeur jaune, flamme orange, queue rouge qui tremble
+    spaceGame.bullets.forEach(b => {
+      const tr = Math.sin((gameFrame + b.x) * 0.6) * 2;
+      gameCtx.fillStyle = 'rgba(230,40,0,.55)';
+      gameCtx.beginPath(); gameCtx.ellipse(b.x + tr, b.y + 10, 5, 12, 0, 0, Math.PI * 2); gameCtx.fill();
+      gameCtx.fillStyle = '#ff8a00';
+      gameCtx.beginPath(); gameCtx.ellipse(b.x, b.y, 7, 10, 0, 0, Math.PI * 2); gameCtx.fill();
+      gameCtx.fillStyle = '#ffe14d';
+      gameCtx.beginPath(); gameCtx.arc(b.x, b.y - 2, 4, 0, Math.PI * 2); gameCtx.fill();
+    });
+  } else {
+    gameCtx.fillStyle = '#4dd8ff';
+    spaceGame.bullets.forEach(b => gameCtx.fillRect(b.x - 2, b.y - 8, 4, 14));
+  }
   gameCtx.save();
   gameCtx.translate(spaceGame.x, spaceGame.y);
   gameCtx.font = '28px sans-serif';
   const vaisseau = skin('space', 7);
-  if (!((typeof vaisseau === 'number' || /\.webp$/.test(vaisseau)) && jeuDessin(vaisseau, 0, -8, 44))) gameCtx.fillText(typeof vaisseau === 'string' && !/\.webp$/.test(vaisseau) ? vaisseau : '🚀', 0, 0);
+  if (!((typeof vaisseau === 'number' || /\.webp$/.test(vaisseau)) && jeuDessin(vaisseau, 0, -8, 54))) gameCtx.fillText(typeof vaisseau === 'string' && !/\.webp$/.test(vaisseau) ? vaisseau : '🚀', 0, 0);
   gameCtx.restore();
 
   gameCtx.font = '20px sans-serif';
