@@ -119,7 +119,7 @@
     let h = `<div class="pf-top"><h2 style="margin:0">👤 Mon profil</h2><button class="pf-x" id="pfX">✖</button></div>
       <div class="pf-perso" style="margin-top:12px"><div class="tete">${tete(moi, 128)}</div><b>${esc(moi.name)}</b>
       <small>🎓 ${niveau ? 'Niveau ' + niveau.niveau + ' · ' + esc(niveau.nom) : 'Niveau 1 · Apprenti'}</small></div>
-      <div class="pf-ligne"><div class="pf-flamme"><span class="f">🔥</span><div><b>${serie.n || 0}</b> jour${(serie.n || 0) > 1 ? 's' : ''}<br><small>record ${serie.record || 0} · 🧊 ${serie.gels || 0}/2</small></div></div>
+      <div class="pf-ligne"><div class="pf-flamme"><span class="f"><img src="icones/tr-2.webp" alt="🔥" width="44" height="44" style="object-fit:contain"></span><div><b>${serie.n || 0}</b> jour${(serie.n || 0) > 1 ? 's' : ''}<br><small>record ${serie.record || 0} · 🧊 ${serie.gels || 0}/2</small></div></div>
       <button class="pf-ami-btn" id="pfAjout">➕<br>Ajouter un ami</button></div>`;
     // chercher un ami (on voit tout de suite si le compte existe)
     if (recherche && compte()) h += `<div class="pf-carte" style="margin-top:10px"><b>🔎 Le prénom de ton ami</b><input id="pfCherche" class="pf-input" maxlength="30" placeholder="Écris son nom de compte…" value="${esc(rechTxt)}" autocomplete="off"><div id="pfResultat" class="pf-msg"></div></div>`;
@@ -143,7 +143,7 @@
     h += '<button class="pf-btn" id="pfBoutique">🛍️ Boutique</button> <button class="pf-btn" id="pfVisage" style="background:#ff8a65;box-shadow:0 3px 0 #d0654a">😀 Mon visage</button></div>';
     // trophees
     h += `<h3>🏆 Mes trophées (${gagnes}/${tr.length})</h3><div class="pf-trophees">` +
-      tr.map(([i, n, v, max]) => `<div class="pf-tr ${v >= max ? '' : 'non'}"><span class="i">${i}</span>${esc(n)}${v >= max ? '' : `<div class="barre"><i style="width:${Math.round(Math.min(1, v / max) * 100)}%"></i></div>`}</div>`).join('') + '</div>';
+      tr.map(([i, n, v, max], k) => `<div class="pf-tr ${v >= max ? '' : 'non'}"><span class="i"><img src="icones/tr-${k + 1}.webp" alt="${i}" width="44" height="44" style="object-fit:contain"></span>${esc(n)}${v >= max ? '' : `<div class="barre"><i style="width:${Math.round(Math.min(1, v / max) * 100)}%"></i></div>`}</div>`).join('') + '</div>';
     pan.innerHTML = h;
     pan.querySelector('#pfX').onclick = fermer;
     pan.querySelector('#pfBoutique').onclick = () => { fermer(); window.ouvrirBoutique && window.ouvrirBoutique(); };
@@ -210,7 +210,7 @@
   function majProf() {
     const s = get('serieJours', { n: 0, dernier: '' });
     const d = new Date(); const auj = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (flamme) { flamme.textContent = '🔥 ' + (s.n || 0) + ' jour' + ((s.n || 0) > 1 ? 's' : ''); flamme.classList.toggle('gris', s.dernier !== auj); }
+    if (flamme) { flamme.innerHTML = '<img src="icones/tr-1.webp" alt="🔥" width="22" height="22" style="vertical-align:-5px;object-fit:contain"> ' + (s.n || 0) + ' jour' + ((s.n || 0) > 1 ? 's' : ''); flamme.classList.toggle('gris', s.dernier !== auj); }
     if (niv) {
       if (!niveau) niv.innerHTML = '🎓 Niveau 1 · Apprenti <small style="opacity:.85">· connecte-toi pour monter de niveau</small>';
       else niv.innerHTML = `🎓 Niveau ${niveau.niveau} · ${esc(niveau.nom)}${niveau.niveau < 15 ? ` <small style="opacity:.85">→ ${esc(NOMS[niveau.niveau])} : ${niveau.jours}/7 jours</small>` : ' 🏆'}<div class="j">${[0, 1, 2, 3, 4, 5, 6].map((k) => `<i class="${k < niveau.jours ? 'ok' : ''}"></i>`).join('')}</div>`;

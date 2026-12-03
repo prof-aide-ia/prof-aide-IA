@@ -7,6 +7,8 @@
     openLeconsBtn: '#3d5afe', openClassementBtn: '#ffb300', openBoutiqueBtn: '#ff4b8b', openVisageBtn: '#ff8a65',
     openZooBtn: '#43a047', openEchecsBtn: '#455a64', openLanguesBtn: '#00bfa5',
   };
+  // les icones dessinees avec ChatGPT (icones/act-N.webp)
+  const ICONES = { monIABtn: 1, interroBtn: 2, openVideoBtn: 3, openFicheBtn: 4, openGamesBtn: 5, openLeconsBtn: 6, openClassementBtn: 7, openBoutiqueBtn: 8, openVisageBtn: 9, openZooBtn: 10, openEchecsBtn: 11, openLanguesBtn: 12 };
   const css = document.createElement('style');
   css.textContent = `
   .extra-buttons{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-top:14px}
@@ -14,6 +16,7 @@
   .extra-buttons .extra-btn:hover{transform:translateY(-2px);filter:brightness(1.07)}
   .extra-buttons .extra-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
   .extra-buttons .extra-btn.active{outline:3px solid #ffd54a;outline-offset:2px}
+  .extra-buttons .eb-ic img{width:48px;height:48px;object-fit:contain;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25)) drop-shadow(0 0 1px #fff)}
   .extra-buttons .eb-ic{font-size:2.1em;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
   .activites-large{max-width:1076px;margin:16px auto 24px;background:var(--panel,#fff);border-radius:16px;box-shadow:0 8px 24px rgba(90,63,214,.12);padding:14px 16px 18px;box-sizing:border-box}
   .activites-large .extra-buttons{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));margin-top:10px}
@@ -39,7 +42,8 @@
       const txt = b.textContent.trim(); const m = emo.exec(txt);
       if (!m) continue;
       b.innerHTML = '';
-      const ic = document.createElement('span'); ic.className = 'eb-ic'; ic.textContent = m[1];
+      const ic = document.createElement('span'); ic.className = 'eb-ic';
+      if (ICONES[b.id]) { const im = document.createElement('img'); im.src = 'icones/act-' + ICONES[b.id] + '.webp'; im.alt = ''; im.width = 48; im.height = 48; im.draggable = false; ic.appendChild(im); } else ic.textContent = m[1];
       const lb = document.createElement('span'); lb.textContent = txt.slice(m[0].length);
       b.append(ic, lb);
     }

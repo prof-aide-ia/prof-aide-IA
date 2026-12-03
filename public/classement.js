@@ -47,7 +47,7 @@
   `;
   document.head.appendChild(css);
 
-  const trophee = (n, cls) => `<div class="lg-tr ${cls}" style="background:linear-gradient(160deg,${COUL[n - 1]},${COUL[n - 1]}99)" title="Niveau ${n} : ${NOMS[n - 1]}">${cls === 'lock' ? '🔒' : '🏆'}<span>${n}</span></div>`;
+  const trophee = (n, cls) => `<div class="lg-tr ${cls}" style="background:linear-gradient(160deg,${COUL[n - 1]},${COUL[n - 1]}99)" title="Niveau ${n} : ${NOMS[n - 1]}"><img src="icones/tr-${cls === 'lock' ? 25 : 29}.webp" alt="" style="width:70%;height:70%;object-fit:contain"><span>${n}</span></div>`;
   const couleurNom = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},65%,55%)`; };
   function avatar(p) {
     if (p.visage && window.Visage) return `<div class="lg-av">${Visage.svg(p.visage, 44)}</div>`;
@@ -89,7 +89,7 @@
     const MED = [['#ffc800', 'Félicitations du prof'], ['#b8c2cc', 'Compliments'], ['#cd7f32', 'Encouragements']];
     j.forEach((p, i) => {
       if (i === 3) html += '<div class="lg-zone">⬆️ MENTIONS DE LA SEMAINE ⬆️</div>';
-      const rang = i < 3 ? `<div class="lg-med" style="background:${MED[i][0]}">${i + 1}</div>` : `<div class="lg-rang">${i + 1}</div>`;
+      const rang = i < 3 ? `<div class="lg-rang"><img src="icones/tr-${26 + i}.webp" alt="${i + 1}" width="34" height="34" style="object-fit:contain;display:block;margin:auto"></div>` : `<div class="lg-rang">${i + 1}</div>`;
       html += `<div class="lg-ligne ${estMoi(p) ? 'me' : ''}">${rang}${avatar(p)}<div class="lg-nom"><b>${esc(p.name)}${p.admin ? ADMIN : ''}</b><small>🎓 niv. ${p.niveau || 1}${p.grade ? ' · ' + esc(p.grade) : ''}</small>${i < 3 ? `<div class="men">${MED[i][1]}</div>` : ''}</div><span class="lg-xp">${p.xp} ⭐</span></div>`;
     });
     html += '<button class="lg-go" id="lgOk">CONTINUER</button></div>';
