@@ -6,6 +6,8 @@
   const B = () => document.getElementById('clBox');
   const P = () => window.ProfAide;
   const SYM = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const NUM = { k: 1, q: 2, r: 3, b: 4, n: 5, p: 6 };
+  const piece = (x) => '<img class="ec-img" src="echecs/piece-' + (NUM[x.toLowerCase()] + (blanc(x) ? 0 : 6)) + '.webp" alt="' + SYM[x.toLowerCase()] + '" draggable="false">';
   const NOM = { k: 'Roi', q: 'Dame', r: 'Tour', b: 'Fou', n: 'Cavalier', p: 'Pion' };
   const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
   const blanc = (x) => x && x === x.toUpperCase();
@@ -164,12 +166,12 @@
     const cibles = choix !== null ? coupsLegaux(s).filter((m) => m.de === choix).map((m) => m.a) : [];
     const roiEchec = enEchec(s, s.tour) ? roiDe(s.b, s.tour) : -1;
     let h = `<div class="cl-top"><h2>♟️ Échecs</h2><button class="cl-close" data-x="1">✖</button></div>` +
-      `<div class="ec-info">${mode === 'ordi' ? '🤖 ' + NIVEAUX[niveau][0] : '👫 À 2 joueurs'} · Au tour des <b>${s.tour === 'w' ? 'blancs ⚪' : 'noirs ⚫'}</b></div>` +
+      `<div class="ec-info">${mode === 'ordi' ? '🤖 ' + NIVEAUX[niveau][0] : '👫 À 2 joueurs'} · Au tour des <b>${s.tour === 'w' ? 'blancs' : 'violets'}</b></div>` +
       `<div class="ec-msg">${pense ? '🤔 L\'ordinateur réfléchit…' : msg}</div><div class="ec-plateau">`;
     for (let i = 0; i < 64; i++) {
       const x = s.b[i]; const clair = (lig(i) + col(i)) % 2 === 0;
       const cls = ['ec-case', clair ? 'c' : 'f', i === choix ? 'sel' : '', dernier && (i === dernier.de || i === dernier.a) ? 'der' : '', i === roiEchec ? 'echec' : ''].join(' ');
-      h += `<button class="${cls}" data-i="${i}">${x ? `<span class="ec-p ${blanc(x) ? 'w' : 'b'}">${SYM[x.toLowerCase()]}&#xFE0E;</span>` : ''}${cibles.includes(i) ? `<span class="${x ? 'ec-prise' : 'ec-pt'}"></span>` : ''}</button>`;
+      h += `<button class="${cls}" data-i="${i}">${x ? piece(x) : ''}${cibles.includes(i) ? `<span class="${x ? 'ec-prise' : 'ec-pt'}"></span>` : ''}</button>`;
     }
     h += '</div><div style="display:flex;gap:8px;margin-top:10px"><button class="cl-go blue" id="ecMenu">↩️ Menu</button><button class="cl-go" id="ecNouv">🔄 Nouvelle partie</button></div>';
     B().innerHTML = h;
@@ -216,6 +218,7 @@
 #coursLangues .ec-p{font-size:min(9vw,40px);line-height:1;font-family:'Segoe UI Symbol','DejaVu Sans',serif;font-variant-emoji:text}
 #coursLangues .ec-p.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 0 #000}
 #coursLangues .ec-p.b{color:#1d1d1d;text-shadow:0 0 2px #fff8}
+#coursLangues .ec-img{width:100%;height:100%;transform:scale(1.12);object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
 #coursLangues .ec-pt{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(40,120,0,.45)}
 #coursLangues .ec-prise{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(200,30,30,.6)}`;
   document.head.appendChild(css);

@@ -3525,7 +3525,7 @@ function renderGamesList() {
     }).join('');
     card.innerHTML = `
       <div class="game-card-header" style="background:${g.gradient}">
-        <div class="game-card-icon">${g.icon}</div>
+        <div class="game-card-icon">${({ stars: 1, space: 2, snake: 3, balloons: 4 })[g.key] ? `<img src="jeux/jeu-${({ stars: 1, space: 2, snake: 3, balloons: 4 })[g.key]}.webp" alt="${g.icon}" style="width:64px;height:64px;object-fit:contain;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))">` : g.icon}</div>
         <div>
           <div class="game-card-title">${g.title}</div>
           <div class="game-card-desc">${g.desc}${g.controls ? ' ' + g.controls : ''}</div>
@@ -3687,6 +3687,29 @@ function updateGame(key) {
 // Skin choisi dans la boutique (sinon l'apparence normale)
 function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; return v || d; }
 
+// Les dessins des jeux (faits avec ChatGPT) : jeux/jeu-N.webp
+// 1-4 fonds (etoiles, espace, serpent, ballons), 5 etoile, 6 panier, 7 vaisseau, 8 meteorite, 9 tete de serpent, 10 pomme, 11 ballon, 12 viseur
+const JEU_IMG = {};
+function jeuImg(n) {
+  if (!JEU_IMG[n]) { const im = new Image(); im.src = 'jeux/jeu-' + n + '.webp'; JEU_IMG[n] = im; }
+  const im = JEU_IMG[n]; return im.complete && im.naturalWidth ? im : null;
+}
+for (let n = 1; n <= 12; n++) jeuImg(n);
+function jeuDessin(n, x, y, taille) {
+  const im = jeuImg(n); if (!im) return false;
+  const k = taille / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  gameCtx.drawImage(im, x - w / 2, y - h / 2, w, h); return true;
+}
+function jeuFond(n, voile) {
+  const im = jeuImg(n); if (!im) return false;
+  const W = gameCanvas.width, H = gameCanvas.height, m = 0.06;
+  const sx = im.naturalWidth * m, sy = im.naturalHeight * m, sw = im.naturalWidth * (1 - 2 * m), sh = im.naturalHeight * (1 - 2 * m);
+  const k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k;
+  gameCtx.drawImage(im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, 0, 0, W, H);
+  if (voile) { gameCtx.fillStyle = voile; gameCtx.fillRect(0, 0, W, H); }
+  return true;
+}
+
 function drawGame(key) {
   if (key === 'stars') drawStarGame();
   else if (key === 'space') drawSpaceGame();
@@ -3786,8 +3809,7 @@ function drawStarShape(cx, cy, radius, color) {
 }
 
 function drawStarGame() {
-  gameCtx.fillStyle = '#1b1b2f';
-  gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+  if (!jeuFond(1, 'rgba(15,8,40,.6)')) { gameCtx.fillStyle = '#1b1b2f'; gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height); }
   gameCtx.textAlign = 'center';
   starGame.items.forEach(it => {
     if (it.type === 'dynamite') {
@@ -3796,9 +3818,8 @@ function drawStarGame() {
     } else if (it.type === 'bluestar') {
       drawStarShape(it.x, it.y, 13, '#3d7fd6');
     } else if (it.type === 'giant') {
-      gameCtx.font = '52px sans-serif';
-      gameCtx.fillText('⭐', it.x, it.y);
-    } else {
+      if (!jeuDessin(5, it.x, it.y - 18, 58)) { gameCtx.font = '52px sans-serif'; gameCtx.fillText('⭐', it.x, it.y); }
+    } else if (!jeuDessin(5, it.x, it.y - 9, 30)) {
       gameCtx.font = '26px sans-serif';
       gameCtx.fillText('⭐', it.x, it.y);
     }
@@ -3812,6 +3833,9 @@ function drawStarGame() {
   const botY = paddleY + 22;
   const inset = bw * 0.12;
 
+  // panier dessine (sauf si on a choisi une couleur de panier dans la boutique)
+  const panierImg = !skin('stars', null) && jeuImg(6);
+  if (panierImg) { const ph = (bw + 8) * panierImg.naturalHeight / panierImg.naturalWidth; gameCtx.drawImage(panierImg, bx - 4, botY + 4 - ph, bw + 8, ph); gameCtx.globalAlpha = 0; }
   gameCtx.fillStyle = skin('stars', '#c98a4b');
   gameCtx.beginPath();
   gameCtx.moveTo(bx, topY);
@@ -3857,6 +3881,7 @@ function drawStarGame() {
   gameCtx.beginPath();
   gameCtx.roundRect(bx - 4, topY - 6, bw + 8, 8, 4);
   gameCtx.fill();
+  gameCtx.globalAlpha = 1;
 
   gameDrawScore();
 }
@@ -3920,17 +3945,19 @@ function updateSpaceGame() {
   });
 }
 function drawSpaceGame() {
-  gameCtx.fillStyle = spaceGame.hitFlash > 0 ? '#4a1420' : '#0b0e21';
-  gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+  {
+    gameCtx.fillStyle = spaceGame.hitFlash > 0 ? '#4a1420' : '#0b0e21';
+    gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+  }
   gameCtx.font = '24px sans-serif';
   gameCtx.textAlign = 'center';
-  spaceGame.meteors.forEach(m => gameCtx.fillText('☄️', m.x, m.y));
+  spaceGame.meteors.forEach(m => { if (!jeuDessin(8, m.x, m.y - 6, 34)) gameCtx.fillText('☄️', m.x, m.y); });
   gameCtx.fillStyle = '#4dd8ff';
   spaceGame.bullets.forEach(b => gameCtx.fillRect(b.x - 2, b.y - 8, 4, 14));
   gameCtx.save();
   gameCtx.translate(spaceGame.x, spaceGame.y);
   gameCtx.font = '28px sans-serif';
-  gameCtx.fillText(skin('space', '🚀'), 0, 0);
+  if (skin('space', null) || !jeuDessin(7, 0, -8, 40)) gameCtx.fillText(skin('space', '🚀'), 0, 0);
   gameCtx.restore();
 
   gameCtx.font = '20px sans-serif';
@@ -4001,8 +4028,7 @@ function updateSnakeGame() {
   }
 }
 function drawSnakeGame() {
-  gameCtx.fillStyle = '#1b1b2f';
-  gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+  if (!jeuFond(3, 'rgba(0,40,0,.25)')) { gameCtx.fillStyle = '#1b1b2f'; gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height); }
 
   const { cell, cols, rows, offsetX, offsetY } = snakeGame;
   gameCtx.save();
@@ -4017,7 +4043,7 @@ function drawSnakeGame() {
 
   gameCtx.fillStyle = '#4a4ae0';
   snakeGame.segments.forEach((s, i) => {
-    const sc = skin('snake', ['#4a4ae0', '#5c5cf0']);
+    const sc = skin('snake', ['#3c9a2f', '#58c043']);
     gameCtx.fillStyle = i === 0 ? sc[0] : sc[1];
     gameCtx.beginPath();
     gameCtx.roundRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2, 6);
@@ -4038,8 +4064,14 @@ function drawSnakeGame() {
     gameCtx.fill();
   });
 
+  if (!skin('snake', null) && jeuImg(9)) {
+    gameCtx.save(); gameCtx.translate(cx, cy);
+    gameCtx.rotate(Math.atan2(snakeGame.dir.y, snakeGame.dir.x) - Math.PI / 2);
+    jeuDessin(9, 0, 0, cell * 1.45); gameCtx.restore();
+  }
   const ax = snakeGame.apple.x * cell + cell / 2;
   const ay = snakeGame.apple.y * cell + cell / 2;
+  if (!jeuDessin(10, ax, ay, cell * 1.05)) {
   gameCtx.fillStyle = '#e0302f';
   gameCtx.beginPath();
   gameCtx.arc(ax, ay + 2, cell * 0.32, 0, Math.PI * 2);
@@ -4050,6 +4082,7 @@ function drawSnakeGame() {
   gameCtx.moveTo(ax, ay - cell * 0.28);
   gameCtx.lineTo(ax, ay - cell * 0.42);
   gameCtx.stroke();
+  }
 
   gameCtx.restore();
   gameDrawScore();
@@ -4115,12 +4148,11 @@ function drawBalloonGame() {
   const grad = gameCtx.createLinearGradient(0, 0, 0, gameCanvas.height);
   grad.addColorStop(0, '#bfe3ff');
   grad.addColorStop(1, '#eaf6ff');
-  gameCtx.fillStyle = grad;
-  gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+  if (!jeuFond(4, 'rgba(235,245,255,.72)')) { gameCtx.fillStyle = grad; gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height); }
 
   gameCtx.font = '36px sans-serif';
   gameCtx.textAlign = 'center';
-  balloonGame.balloons.forEach(b => gameCtx.fillText('🎈', b.x, b.y));
+  balloonGame.balloons.forEach(b => { if (!jeuDessin(11, b.x, b.y + 8, 66)) gameCtx.fillText('🎈', b.x, b.y); });
 
   gameCtx.fillStyle = '#ff9a3d';
   balloonGame.bullets.forEach(bullet => {
@@ -4129,6 +4161,7 @@ function drawBalloonGame() {
     gameCtx.fill();
   });
 
+  if (!jeuDessin(12, balloonGame.aimX, balloonGame.aimY, 44)) {
   gameCtx.strokeStyle = '#e0245e';
   gameCtx.lineWidth = 2;
   gameCtx.beginPath();
@@ -4138,6 +4171,7 @@ function drawBalloonGame() {
   gameCtx.moveTo(balloonGame.aimX, balloonGame.aimY - 22);
   gameCtx.lineTo(balloonGame.aimX, balloonGame.aimY + 22);
   gameCtx.stroke();
+  }
 
   gameCtx.save();
   gameCtx.translate(gameCanvas.width / 2, gameCanvas.height - 10);
