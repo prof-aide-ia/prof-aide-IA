@@ -60,7 +60,7 @@
     const nv = niveau(), suivant = NIVEAUX[nv + 1];
     const deco = NIVEAUX.slice(1, nv + 1).map((x) => decoImg(x[2])).join(' ');
     let h = `<div class="cl-top"><h2>🦁 Mon zoo</h2><button class="cl-close" data-x="1">✖</button></div>` +
-      `<div class="zo-tete"><div class="zo-nom">${NIVEAUX[nv][1]}</div><div>🐾 ${mes.length} / ${ANIMAUX.length} animaux</div>` +
+      `<div class="zo-tete" style="background:linear-gradient(rgba(255,246,214,.82),rgba(255,233,168,.88)),url(zoo/decor-8.webp) center 35%/cover"><div class="zo-nom">${NIVEAUX[nv][1]}</div><div>🐾 ${mes.length} / ${ANIMAUX.length} animaux</div>` +
       (suivant ? `<div class="zo-barre"><span style="width:${Math.round(((mes.length - NIVEAUX[nv][0]) / (suivant[0] - NIVEAUX[nv][0])) * 100)}%"></span></div><small>Encore ${suivant[0] - mes.length} animal(aux) pour devenir « ${suivant[1]} » et gagner ${decoImg(suivant[2])}</small>` : '<small>🏆 Tu as TOUS les animaux, bravo !</small>') +
       (deco ? `<div class="zo-deco">${deco}</div>` : '') + '</div>' +
       (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
@@ -70,7 +70,7 @@
     ENCLOS.forEach(([nom, c1, c2], e) => {
       const ici = mes.filter((i) => ANIMAUX[i][3] === e);
       const roi = e === 6 && estAdmin();
-      h += `<div class="zo-zone" style="background:linear-gradient(${c1},${c2})"><b>${nom}</b><div class="zo-sol">` + (roi ? LEMURIEN : '') +
+      h += `<div class="zo-zone" style="background:url(zoo/decor-${e + 1}.webp) center/cover,linear-gradient(${c1},${c2})"><b>${nom}</b><div class="zo-sol">` + (roi ? LEMURIEN : '') +
         (ici.length ? ici.map((i, k) => `<button class="zo-ani" data-a="${i}" title="${ANIMAUX[i][1]}" style="animation-delay:${(k % 5) * 0.3}s">${dessin(i, 46)}</button>`).join('') : (roi ? '' : '<span class="zo-vide">🔒 vide</span>')) +
         '</div></div>';
     });
@@ -132,9 +132,9 @@
 #coursLangues .zo-deco{font-size:26px;margin-top:6px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
 #coursLangues .cl-go.gris{background:#c9ced8;box-shadow:0 4px 0 #a3a9b5;cursor:default}
 #coursLangues .zo-enclos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
-#coursLangues .zo-zone{border-radius:18px;padding:8px;border:3px solid rgba(0,0,0,.08);min-height:110px}
-#coursLangues .zo-zone b{font-size:13px}
-#coursLangues .zo-sol{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;justify-content:center}
+#coursLangues .zo-zone{border-radius:18px;padding:8px;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.15),0 4px 12px rgba(0,0,0,.12);min-height:130px;display:flex;flex-direction:column}
+#coursLangues .zo-zone b{font-size:13px;align-self:flex-start;background:rgba(255,255,255,.88);border-radius:10px;padding:2px 8px;box-shadow:0 1px 3px rgba(0,0,0,.2)}#coursLangues .zo-zone .zo-vide{background:rgba(255,255,255,.8);border-radius:8px;padding:1px 6px}
+#coursLangues .zo-sol{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto;padding-top:6px;justify-content:center;align-items:flex-end}#coursLangues .zo-ani img{filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
 #coursLangues .zo-ani{position:relative;font-size:32px;background:none;border:0;cursor:pointer;animation:zoBouge 2.4s ease-in-out infinite;padding:0 2px;line-height:1.1}
 #coursLangues .zo-ani.saute{animation:zoSaute .6s}
 #coursLangues .zo-bulle{position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#fff;border:2px solid #333;border-radius:12px;padding:3px 8px;font-size:12px;white-space:nowrap;z-index:5;font-weight:bold}
