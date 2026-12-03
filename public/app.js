@@ -2044,11 +2044,19 @@ function shareWithCollective(label) {
   }).catch(() => {});
 }
 
+// Les dessins des matieres (faits avec ChatGPT), choisis d'apres l'emoji de la matiere
+const MATIERE_IMG = { '📐': 1, '📏': 1, '📚': 2, '📖': 2, '⚡': 3, '🧪': 3, '🌿': 4, '🧬': 4, '🏰': 5, '⚔️': 5, '🗺️': 6, '🌍': 7, '⚖️': 8, '🇬🇧': 9, '🇪🇸': 10, '🇩🇪': 11, '🇮🇹': 12, '💻': 13, '🎨': 14, '🎵': 15, '⚽': 16 };
+function iconeMatiere(topic, taille) {
+  let n = MATIERE_IMG[topic.icon];
+  if (topic.icon === '⚡' && !/physi/i.test(topic.label)) n = 0; // la mythologie garde son eclair
+  return n ? '<img src="matieres/ma-' + n + '.webp" alt="' + topic.icon + '" width="' + taille + '" height="' + taille + '" style="object-fit:contain;vertical-align:middle">' : topic.icon;
+}
+
 function applySubject(topic) {
   photoActive = false;
   subject = { icon: topic.icon, label: topic.label };
   loadCollective(topic.label);
-  subjectIcon.textContent = topic.icon;
+  subjectIcon.innerHTML = iconeMatiere(topic, 30);
   subjectLabel.textContent = topic.label;
 }
 
@@ -2104,7 +2112,7 @@ function renderTopicList(container, query, onPick) {
   limited.forEach(topic => {
     const btn = document.createElement('button');
     btn.className = 'subject-option';
-    btn.innerHTML = `<span>${topic.icon} ${topic.label}</span><span class="opt-subject">${topic.subject}</span>`;
+    btn.innerHTML = `<span>${iconeMatiere(topic, 24)} ${topic.label}</span><span class="opt-subject">${topic.subject}</span>`;
     btn.addEventListener('click', () => onPick(topic));
     container.appendChild(btn);
   });
