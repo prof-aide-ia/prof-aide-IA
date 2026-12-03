@@ -1570,33 +1570,102 @@ app.post('/api/account/visage', safe(async (req, res) => {
   }
   res.json({ visage: account.visage || null });
 }));
-// Mes amis : je garde seulement la liste des cles des comptes amis (30 maximum).
-// On ne montre d'eux que ce qui est deja public sur le tableau d'honneur.
+// Mes amis. On garde seulement des cles de comptes : mes amis, les demandes recues, les demandes envoyees.
+// On ne montre des autres que ce qui est deja public sur le tableau d'honneur.
+let nomsCache = { t: 0, liste: [] };
+async function tousLesNoms() {
+  if (Date.now() - nomsCache.t > 120000) {
+    const comptes = await listAccounts();
+    nomsCache = { t: Date.now(), liste: comptes.filter((a) => a && a.salt && !a.blocked && a.name).map((a) => ({ k: nameKey(a.name), name: a.name })) };
+  }
+  return nomsCache.liste;
+}
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const listeCles = (l) => (Array.isArray(l) ? l.filter((k) => typeof k === 'string') : []);
+async function infoPublique(k, sem) {
+  const a = await readAccount(k);
+  if (!a || !a.salt || a.blocked) return null;
+  return { name: a.name, niveau: niveauDe(a), xp: a.xp && a.xp.semaine === sem ? a.xp.v : 0, avatar: avatarDe(a), visage: visagePropre(a.visage) };
+}
 app.post('/api/amis', safe(async (req, res) => {
-  const { name, code, ajouter, retirer } = req.body || {};
+  const { name, code, ajouter, retirer, accepter, refuser, chercher } = req.body || {};
   const account = await checkLogin(name, code);
   if (!account) return res.status(401).json({ error: 'Compte introuvable' });
-  let liste = Array.isArray(account.amis) ? account.amis.filter((k) => typeof k === 'string') : [];
+  const moi = nameKey(account.name);
+  // Chercher un compte pendant qu'on tape
+  if (typeof chercher === 'string') {
+    const q = nameKey(chercher);
+    if (q.length < 2) return res.json({ existe: false, suggestions: [] });
+    const noms = (await tousLesNoms()).filter((x) => x.k !== moi);
+    const exact = noms.find((x) => x.k === q);
+    const proches = noms.filter((x) => x.k !== q && (x.k.startsWith(q) || distance(x.k, q) <= (q.length <= 4 ? 1 : 2)))
+      .sort((x, y) => distance(x.k, q) - distance(y.k, q)).slice(0, 4).map((x) => x.name);
+    return res.json({ existe: Boolean(exact), nom: exact ? exact.name : null, suggestions: proches });
+  }
+  let amis = listeCles(account.amis), recues = listeCles(account.demandesAmis), envoyees = listeCles(account.demandesEnvoyees);
+  let message = '';
   if (typeof ajouter === 'string' && ajouter.trim()) {
     const k = nameKey(ajouter);
-    const ami = k && await readAccount(k);
-    if (!ami || !ami.salt || ami.blocked) return res.status(404).json({ error: 'Je ne trouve pas ce compte. Vérifie le prénom.' });
-    if (ami.key === account.key || k === nameKey(account.name)) return res.status(400).json({ error: 'Tu ne peux pas être ton propre ami 😄' });
-    if (!liste.includes(k)) { if (liste.length >= 30) return res.status(400).json({ error: 'Tu as déjà 30 amis !' }); liste.push(k); }
-    account.amis = liste; await writeAccount(account);
+    const autre = k && await readAccount(k);
+    if (!autre || !autre.salt || autre.blocked) return res.status(404).json({ error: 'Ce compte n\'existe pas. Vérifie le prénom.' });
+    if (k === moi) return res.status(400).json({ error: 'Tu ne peux pas être ton propre ami 😄' });
+    if (amis.includes(k)) return res.status(400).json({ error: autre.name + ' est déjà ton ami.' });
+    if (amis.length >= 30) return res.status(400).json({ error: 'Tu as déjà 30 amis !' });
+    if (recues.includes(k)) {
+      // il m'avait deja demande : on devient amis tout de suite
+      amis.push(k); recues = recues.filter((x) => x !== k);
+      autre.amis = [...new Set([...listeCles(autre.amis), moi])].slice(0, 30);
+      autre.demandesEnvoyees = listeCles(autre.demandesEnvoyees).filter((x) => x !== moi);
+      await writeAccount(autre);
+      message = '🎉 ' + autre.name + ' et toi êtes maintenant amis !';
+    } else {
+      const sesDemandes = listeCles(autre.demandesAmis);
+      if (sesDemandes.length >= 50 && !sesDemandes.includes(moi)) return res.status(400).json({ error: 'Cette personne a trop de demandes en attente.' });
+      autre.demandesAmis = [...new Set([...sesDemandes, moi])];
+      await writeAccount(autre);
+      envoyees = [...new Set([...envoyees, k])].slice(-30);
+      message = '📨 Demande envoyée à ' + autre.name + ' ! Il faut qu\'il ou elle accepte.';
+    }
+  }
+  if (typeof accepter === 'string' && accepter.trim()) {
+    const k = nameKey(accepter);
+    const autre = recues.includes(k) && await readAccount(k);
+    recues = recues.filter((x) => x !== k);
+    if (autre && autre.salt && !autre.blocked) {
+      if (!amis.includes(k) && amis.length < 30) amis.push(k);
+      autre.amis = [...new Set([...listeCles(autre.amis), moi])].slice(0, 30);
+      autre.demandesEnvoyees = listeCles(autre.demandesEnvoyees).filter((x) => x !== moi);
+      await writeAccount(autre);
+      message = '🎉 ' + autre.name + ' et toi êtes maintenant amis !';
+    }
+  }
+  if (typeof refuser === 'string' && refuser.trim()) {
+    const k = nameKey(refuser);
+    recues = recues.filter((x) => x !== k);
+    const autre = await readAccount(k);
+    if (autre && autre.salt) { autre.demandesEnvoyees = listeCles(autre.demandesEnvoyees).filter((x) => x !== moi); await writeAccount(autre); }
   }
   if (typeof retirer === 'string' && retirer.trim()) {
     const k = nameKey(retirer);
-    liste = liste.filter((x) => x !== k); account.amis = liste; await writeAccount(account);
+    amis = amis.filter((x) => x !== k); envoyees = envoyees.filter((x) => x !== k);
+    const autre = await readAccount(k);
+    if (autre && autre.salt) {
+      autre.amis = listeCles(autre.amis).filter((x) => x !== moi);
+      autre.demandesAmis = listeCles(autre.demandesAmis).filter((x) => x !== moi);
+      await writeAccount(autre);
+    }
   }
+  envoyees = envoyees.filter((x) => !amis.includes(x));
+  const change = JSON.stringify([account.amis, account.demandesAmis, account.demandesEnvoyees]) !== JSON.stringify([amis, recues, envoyees]);
+  if (change) { account.amis = amis; account.demandesAmis = recues; account.demandesEnvoyees = envoyees; await writeAccount(account); }
   const sem = semaineActuelle();
-  const amis = [];
-  for (const k of liste) {
-    const a = await readAccount(k);
-    if (!a || !a.salt || a.blocked) continue;
-    amis.push({ name: a.name, niveau: niveauDe(a), xp: a.xp && a.xp.semaine === sem ? a.xp.v : 0, avatar: avatarDe(a), visage: visagePropre(a.visage) });
-  }
-  res.json({ amis });
+  const lire = async (l) => (await Promise.all(l.map((k) => infoPublique(k, sem)))).filter(Boolean);
+  res.json({ amis: await lire(amis), demandes: await lire(recues), enAttente: (await lire(envoyees)).map((a) => a.name), message });
 }));
 // Mon zoo : seulement la liste des numeros d'animaux achetes
 const ZOO_NB = 43;

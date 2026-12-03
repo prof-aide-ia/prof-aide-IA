@@ -45,6 +45,11 @@
   .pf-tr.non{filter:grayscale(1);opacity:.45}
   .pf-tr .barre{height:5px;background:#e9edf5;border-radius:4px;margin-top:4px;overflow:hidden}.pf-tr .barre i{display:block;height:100%;background:#ffc800}
   .pf-msg{font-size:.85em;margin-top:6px}
+  .pf-input{width:100%;box-sizing:border-box;margin-top:8px;border:2px solid #d5dbea;border-radius:12px;padding:10px;font:inherit;font-size:1em}
+  .pf-input:focus{outline:none;border-color:#58cc02}
+  .pf-sug{border:2px solid #1cb0f6;background:#e8f6fe;color:#0b6fa4;border-radius:10px;padding:3px 9px;font-weight:800;cursor:pointer;margin:3px 2px}
+  .pf-ami button.pf-oui,.pf-ami button.pf-non{opacity:1;font-size:20px;background:#f0f2f8;border-radius:10px;width:38px;height:38px}
+  #profilPoint{position:fixed;top:6px;right:8px;z-index:61;min-width:20px;height:20px;border-radius:10px;background:#ff3b3b;color:#fff;font-size:12px;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid #fff;pointer-events:none}
   #serieBadge{display:none!important}
   #flammeProf{display:block;width:fit-content;margin:0 auto 8px;background:linear-gradient(90deg,#ff7a00,#ffb300);color:#fff;font-weight:900;border-radius:999px;padding:4px 12px;font-size:.9em;box-shadow:0 3px 0 #c75f00;cursor:pointer}
   #flammeProf.gris{background:#9aa3ad;box-shadow:0 3px 0 #6f7780}
@@ -104,6 +109,7 @@
     requestAnimationFrame(() => pan.classList.add('ouvert'));
     dessiner(null, '');
     const d = await amis();
+    if (d && !d.error) { demandesEnAttente = (d.demandes || []).length; majBtn(); }
     dessiner(d, '');
   }
   function dessiner(d, msg) {
@@ -115,13 +121,20 @@
       <small>🎓 ${niveau ? 'Niveau ' + niveau.niveau + ' · ' + esc(niveau.nom) : 'Niveau 1 · Apprenti'}</small></div>
       <div class="pf-ligne"><div class="pf-flamme"><span class="f">🔥</span><div><b>${serie.n || 0}</b> jour${(serie.n || 0) > 1 ? 's' : ''}<br><small>record ${serie.record || 0} · 🧊 ${serie.gels || 0}/2</small></div></div>
       <button class="pf-ami-btn" id="pfAjout">➕<br>Ajouter un ami</button></div>`;
+    // chercher un ami (on voit tout de suite si le compte existe)
+    if (recherche && compte()) h += `<div class="pf-carte" style="margin-top:10px"><b>🔎 Le prénom de ton ami</b><input id="pfCherche" class="pf-input" maxlength="30" placeholder="Écris son nom de compte…" value="${esc(rechTxt)}" autocomplete="off"><div id="pfResultat" class="pf-msg"></div></div>`;
+    // demandes recues
+    if (d && (d.demandes || []).length) {
+      h += `<h3>📩 Demandes d'amis (${d.demandes.length})</h3><div class="pf-carte">` + d.demandes.map((a) => `<div class="pf-ami"><div class="av">${tete(a, 40)}</div><div class="n"><b>${esc(a.name)}</b><br><small>veut être ton ami</small></div><button class="pf-oui" data-accepte="${esc(a.name)}">✅</button><button class="pf-non" data-refuse="${esc(a.name)}">❌</button></div>`).join('') + '</div>';
+    }
     // amis
     h += '<h3>👫 Mes amis</h3><div class="pf-carte">';
     if (!compte()) h += '<div class="pf-msg">👤 Connecte-toi à ton compte pour ajouter des amis.</div>';
     else if (!d) h += '<div class="pf-msg">Je cherche tes amis…</div>';
     else if (!(d.amis || []).length) h += '<div class="pf-msg">Tu n\'as pas encore d\'amis ici. Clique sur « Ajouter un ami » et écris son prénom !</div>';
     else h += d.amis.map((a) => `<div class="pf-ami"><div class="av">${tete(a, 40)}</div><div class="n"><b>${esc(a.name)}</b><br><small>🎓 niv. ${a.niveau} · ${a.xp} ⭐ cette semaine</small></div><button data-retire="${esc(a.name)}" title="Retirer">✖</button></div>`).join('');
-    if (msg) h += `<div class="pf-msg">${msg}</div>`;
+    if (d && (d.enAttente || []).length) h += `<div class="pf-msg">⏳ En attente de réponse : ${d.enAttente.map(esc).join(', ')}</div>`;
+    if (msg) h += `<div class="pf-msg"><b>${msg}</b></div>`;
     h += '</div>';
     // skins
     h += '<h3>🎨 Mes skins</h3><div class="pf-carte">';
@@ -135,22 +148,49 @@
     pan.querySelector('#pfX').onclick = fermer;
     pan.querySelector('#pfBoutique').onclick = () => { fermer(); window.ouvrirBoutique && window.ouvrirBoutique(); };
     pan.querySelector('#pfVisage').onclick = () => { fermer(); window.ouvrirVisage && window.ouvrirVisage(); };
-    pan.querySelector('#pfAjout').onclick = async () => {
+    pan.querySelector('#pfAjout').onclick = () => {
       if (!compte()) return dessiner(d, '👤 Connecte-toi d\'abord à ton compte.');
-      const nom = (prompt('Le prénom (nom de compte) de ton ami :') || '').trim();
-      if (!nom) return;
-      const r = await amis({ ajouter: nom });
-      if (r && !r.error) dessiner(r, '✅ ' + esc(nom) + ' est ton ami !'); else dessiner(d, '❌ ' + esc((r && r.error) || 'Impossible pour le moment.'));
+      recherche = !recherche; rechTxt = ''; dessiner(d, '');
+      const i = pan.querySelector('#pfCherche'); if (i) i.focus();
     };
-    pan.querySelectorAll('[data-retire]').forEach((b) => (b.onclick = async () => { const r = await amis({ retirer: b.dataset.retire }); if (r && !r.error) dessiner(r, ''); }));
+    const envoyer = async (nom) => {
+      const r = await amis({ ajouter: nom });
+      if (r && !r.error) { recherche = false; dessiner(r, esc(r.message || '📨 Demande envoyée !')); } else dessiner(d, '❌ ' + esc((r && r.error) || 'Impossible pour le moment.'));
+    };
+    const champ = pan.querySelector('#pfCherche');
+    if (champ) {
+      const zone = pan.querySelector('#pfResultat');
+      let minuteur = null, numero = 0;
+      const verifier = async () => {
+        const q = champ.value.trim(); rechTxt = q; const n = ++numero;
+        if (q.length < 2) { zone.innerHTML = 'Écris au moins 2 lettres.'; return; }
+        zone.innerHTML = '🔎 Je cherche…';
+        const r = await amis({ chercher: q });
+        if (n !== numero || !r || r.error) return;
+        let t = r.existe
+          ? `✅ <b>${esc(r.nom)}</b> existe ! <button class="pf-btn" data-envoie="${esc(r.nom)}">📨 Envoyer une demande</button>`
+          : `❌ « ${esc(q)} » n'existe pas.`;
+        if (r.suggestions && r.suggestions.length) t += `<br>${r.existe ? 'Ou peut-être' : 'Tu voulais dire'} : ` + r.suggestions.map((s) => `<button class="pf-sug" data-envoie="${esc(s)}">${esc(s)}</button>`).join(' ') + ' ?';
+        zone.innerHTML = t;
+        zone.querySelectorAll('[data-envoie]').forEach((b) => (b.onclick = () => envoyer(b.dataset.envoie)));
+      };
+      champ.oninput = () => { clearTimeout(minuteur); minuteur = setTimeout(verifier, 350); };
+      champ.onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(minuteur); verifier(); } };
+      if (champ.value) verifier();
+    }
+    pan.querySelectorAll('[data-accepte]').forEach((b) => (b.onclick = async () => { const r = await amis({ accepter: b.dataset.accepte }); if (r && !r.error) { demandesEnAttente = (r.demandes || []).length; dessiner(r, esc(r.message || '')); majBtn(); } }));
+    pan.querySelectorAll('[data-refuse]').forEach((b) => (b.onclick = async () => { const r = await amis({ refuser: b.dataset.refuse }); if (r && !r.error) { demandesEnAttente = (r.demandes || []).length; dessiner(r, ''); majBtn(); } }));
+    pan.querySelectorAll('[data-retire]').forEach((b) => (b.onclick = async () => { if (!confirm('Retirer ' + b.dataset.retire + ' de tes amis ?')) return; const r = await amis({ retirer: b.dataset.retire }); if (r && !r.error) dessiner(r, ''); }));
   }
+  let recherche = false, rechTxt = '', demandesEnAttente = 0;
   window.ouvrirProfil = ouvrir;
 
   // ---------- le rond "P" en haut a droite ----------
   const btn = document.createElement('button'); btn.id = 'profilBtn'; btn.title = 'Mon profil';
   btn.onclick = ouvrir;
   document.body.appendChild(btn);
-  function majBtn() { const m = monPerso(); btn.innerHTML = (m.visage || m.avatar) ? tete(m, 52) : 'P'; }
+  const point = document.createElement('span'); point.id = 'profilPoint'; document.body.appendChild(point);
+  function majBtn() { const m = monPerso(); btn.innerHTML = (m.visage || m.avatar) ? tete(m, 52) : 'P'; point.textContent = demandesEnAttente; point.style.display = demandesEnAttente && compte() ? 'flex' : 'none'; btn.title = demandesEnAttente ? 'Mon profil · ' + demandesEnAttente + ' demande(s) d\'ami' : 'Mon profil'; }
 
   // ---------- la flamme au-dessus du prof, le niveau en dessous ----------
   const cadre = document.querySelector('.video-frame');
@@ -183,5 +223,8 @@
     majProf();
   }
   boucle(); setInterval(boucle, 5000);
+  // les demandes d'amis : on regarde toutes les minutes
+  async function verifierDemandes() { if (!compte()) { demandesEnAttente = 0; return majBtn(); } const d = await amis(); if (d && !d.error) { demandesEnAttente = (d.demandes || []).length; majBtn(); } }
+  setTimeout(verifierDemandes, 3000); setInterval(verifierDemandes, 60000);
   setInterval(async () => { await majNiveau(); majProf(); }, 120000);
 })();

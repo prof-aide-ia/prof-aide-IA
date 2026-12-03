@@ -87,14 +87,6 @@
       '<p style="text-align:center"><button class="cl-go blue" id="vsHasard" style="width:auto;padding:10px 18px">🎲 Au hasard</button></p>' +
       (msg ? `<div class="cl-msg ${msg[0] === '❌' ? 'ko' : 'ok'}">${msg}</div>` : '') +
       '<h3 style="margin:16px 0 8px">🖼️ Visages dessinés (' + NB_DESSINS + ' !)</h3><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto">' + Array.from({ length: NB_DESSINS }, (_, k) => `<button class="vs-opt ${v.dessin === k + 1 ? 'on' : ''}" data-k="dessin" data-v="${k + 1}" style="position:relative"><img src="visages/visage-${k + 1}.webp" alt="" width="48" height="48" loading="lazy" style="border-radius:12px">${aMoi('dessin', k + 1) ? '' : `<span class="vs-prix">${prix('dessin', k + 1)}⭐</span>`}</button>`).join('') + '</div>' +
-      `<h3 style="margin:16px 0 8px">✏️ Ou fabrique ton visage</h3>` + (v.dessin ? '<p><small>Clique sur une couleur ou une forme pour fabriquer ton propre visage.</small></p>' : '') +
-      ligne('🎨 Couleur de peau', 'peau', PEAU.length, (i) => rond(PEAU[i])) +
-      ligne('💇 Cheveux', 'cheveux', NOMS.cheveux.length, (i) => mini('cheveux', i)) +
-      ligne('🖍️ Couleur des cheveux', 'chevC', CHEV_C.length, (i) => rond(CHEV_C[i])) +
-      ligne('👀 Yeux', 'yeux', NOMS.yeux.length, (i) => mini('yeux', i)) +
-      ligne('👄 Bouche', 'bouche', NOMS.bouche.length, (i) => mini('bouche', i)) +
-      ligne('🎩 Accessoire', 'acc', NOMS.acc.length, (i) => mini('acc', i)) +
-      ligne('🖼️ Couleur du fond', 'fond', FOND.length, (i) => rond(FOND[i])) +
       `<button class="cl-go" id="vsSave">💾 Garder mon visage</button>` +
       (connecte() ? '' : '<div class="cl-info">👤 Connecte-toi pour montrer ton visage sur le tableau d\'honneur.</div>');
     B().querySelector('[data-x]').onclick = () => { box.style.display = 'none'; };
@@ -105,7 +97,7 @@
         achats.push(k + '-' + i); try { localStorage.setItem('visageAchats', JSON.stringify(achats)); } catch (e) {}
       }
       v[b.dataset.k] = Number(b.dataset.v); if (b.dataset.k !== 'dessin') v.dessin = 0; dessiner(); }));
-    document.getElementById('vsHasard').onclick = () => { for (const k of Object.keys(LIM)) { const n = Math.floor(Math.random() * LIM[k]); v[k] = aMoi(k, n) ? n : 0; } if (Math.random() < 0.5) v.dessin = 0; dessiner(); };
+    document.getElementById('vsHasard').onclick = () => { const ok = []; for (let k = 1; k < LIM.dessin; k++) if (aMoi('dessin', k)) ok.push(k); v.dessin = ok[Math.floor(Math.random() * ok.length)] || 1; dessiner(); };
     document.getElementById('vsSave').onclick = async () => {
       try { localStorage.setItem('monVisage', JSON.stringify(v)); } catch (e) {}
       let txt = '✅ Visage gardé !';
@@ -116,6 +108,7 @@
   async function ouvrir() {
     box.style.display = 'block';
     if (connecte()) { try { const r = await P().adminPost('/api/account/visage', {}); if (r.ok && r.data.visage) v = propre(r.data.visage); } catch (e) {} }
+    if (!v.dessin) v.dessin = 1;
     dessiner();
   }
   window.ouvrirVisage = ouvrir;
