@@ -14,10 +14,10 @@
     { cat: 'avatar', titre: '😀 Avatars (à côté de ton prénom)', items: [
       ['av-chat', '🐱', 20], ['av-chien', '🐶', 20], ['av-renard', '🦊', 30], ['av-panda', '🐼', 30], ['av-grenouille', '🐸', 30], ['av-lion', '🦁', 50],
       ['av-licorne', '🦄', 60], ['av-robot', '🤖', 60], ['av-magicien', '🧙', 80], ['av-heros', '🦸', 80], ['av-dragon', '🐲', 100], ['av-couronne', '👑', 150]] },
-    { cat: 'space', titre: "🚀 Vaisseau (Esquive l'Espace)", items: [['sp-ovni', '🛸', 50], ['sp-helico', '🚁', 70], ['sp-avion', '✈️', 70], ['sp-dragon', '🐉', 150]] },
-    { cat: 'snake', titre: '🐍 Couleur du serpent', items: [['sn-vert', '🟩', 40, ['#1f8a3a', '#2fb150']], ['sn-rouge', '🟥', 40, ['#c62828', '#e53935']], ['sn-violet', '🟪', 40, ['#6a1b9a', '#8e24aa']], ['sn-or', '🟨', 120, ['#c79a00', '#f2c200']]] },
-    { cat: 'stars', titre: '🧺 Couleur du panier (Attrape les étoiles)', items: [['pa-rose', '🩷', 30, '#ff6fae'], ['pa-bleu', '💙', 30, '#3d8bff'], ['pa-vert', '💚', 30, '#2fb150'], ['pa-or', '💛', 100, '#f2c200']] },
-    { cat: 'balloons', titre: '🎈 Arme (Tir aux ballons)', items: [['ba-crayon', '✏️', 40], ['ba-arc', '🏹', 60], ['ba-baguette', '🪄', 80]] },
+    { cat: 'space', titre: "🚀 Vaisseau (Esquive l'Espace)", items: [['sp-ovni', 'boutique/bo-1.webp', 50], ['sp-helico', 'boutique/bo-2.webp', 70], ['sp-avion', 'boutique/bo-3.webp', 70], ['sp-dragon', 'boutique/bo-4.webp', 150]] },
+    { cat: 'snake', titre: '🐍 Couleur du serpent', items: [['sn-vert', 'boutique/bo-5.webp', 40, ['#1f8a3a', '#2fb150']], ['sn-rouge', 'boutique/bo-6.webp', 40, ['#c62828', '#e53935']], ['sn-violet', 'boutique/bo-7.webp', 40, ['#6a1b9a', '#8e24aa']], ['sn-or', 'boutique/bo-8.webp', 120, ['#c79a00', '#f2c200']]] },
+    { cat: 'stars', titre: '🧺 Couleur du panier (Attrape les étoiles)', items: [['pa-rose', 'boutique/bo-9.webp', 30, '#ff6fae'], ['pa-bleu', 'boutique/bo-10.webp', 30, '#3d8bff'], ['pa-vert', 'boutique/bo-11.webp', 30, '#2fb150'], ['pa-or', 'boutique/bo-12.webp', 100, '#f2c200']] },
+    { cat: 'balloons', titre: '🎈 Arme (Tir aux ballons)', items: [['ba-crayon', 'boutique/bo-14.webp', 40], ['ba-arc', 'boutique/bo-15.webp', 60], ['ba-baguette', 'boutique/bo-16.webp', 80]] },
   ];
   const trouver = (id) => {
     for (const c of CAT) for (const it of c.items) if (it[0] === id) return { c, it };
@@ -107,7 +107,7 @@
       etat.achetes.push(id);
     }
     etat.choix[cat] = id;
-    fini(/.webp$/.test(t.it[1]) ? '✅ Ce personnage est à toi !' : '✅ ' + t.it[1] + ' est à toi !');
+    fini(/^(pe|no)-/.test(id) ? '✅ Ce personnage est à toi !' : /.webp$/.test(t.it[1]) ? '✅ C\'est à toi !' : '✅ ' + t.it[1] + ' est à toi !');
   }
   function fini(msg) { put('skinsEtat', etat); appliquer(); syncServeur(true); dessiner(msg); }
 

@@ -3691,10 +3691,11 @@ function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; r
 // 1-4 fonds (etoiles, espace, serpent, ballons), 5 etoile, 6 panier, 7 vaisseau, 8 meteorite, 9 tete de serpent, 10 pomme, 11 ballon, 12 viseur
 const JEU_IMG = {};
 function jeuImg(n) {
-  if (!JEU_IMG[n]) { const im = new Image(); im.src = 'jeux/jeu-' + n + '.webp'; JEU_IMG[n] = im; }
+  if (!JEU_IMG[n]) { const im = new Image(); im.src = typeof n === 'number' ? 'jeux/jeu-' + n + '.webp' : n; JEU_IMG[n] = im; }
   const im = JEU_IMG[n]; return im.complete && im.naturalWidth ? im : null;
 }
 for (let n = 1; n <= 12; n++) jeuImg(n);
+for (let n = 1; n <= 16; n++) jeuImg('boutique/bo-' + n + '.webp');
 function jeuDessin(n, x, y, taille) {
   const im = jeuImg(n); if (!im) return false;
   const k = taille / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
@@ -3834,7 +3835,7 @@ function drawStarGame() {
   const inset = bw * 0.12;
 
   // panier dessine (sauf si on a choisi une couleur de panier dans la boutique)
-  const panierImg = !skin('stars', null) && jeuImg(6);
+  const panierImg = jeuImg(({ '#ff6fae': 'boutique/bo-9.webp', '#3d8bff': 'boutique/bo-10.webp', '#2fb150': 'boutique/bo-11.webp', '#f2c200': 'boutique/bo-12.webp' })[skin('stars', '')] || 6);
   if (panierImg) { const ph = (bw + 8) * panierImg.naturalHeight / panierImg.naturalWidth; gameCtx.drawImage(panierImg, bx - 4, botY + 4 - ph, bw + 8, ph); gameCtx.globalAlpha = 0; }
   gameCtx.fillStyle = skin('stars', '#c98a4b');
   gameCtx.beginPath();
@@ -3957,7 +3958,8 @@ function drawSpaceGame() {
   gameCtx.save();
   gameCtx.translate(spaceGame.x, spaceGame.y);
   gameCtx.font = '28px sans-serif';
-  if (skin('space', null) || !jeuDessin(7, 0, -8, 40)) gameCtx.fillText(skin('space', '🚀'), 0, 0);
+  const vaisseau = skin('space', 7);
+  if (!((typeof vaisseau === 'number' || /\.webp$/.test(vaisseau)) && jeuDessin(vaisseau, 0, -8, 44))) gameCtx.fillText(typeof vaisseau === 'string' && !/\.webp$/.test(vaisseau) ? vaisseau : '🚀', 0, 0);
   gameCtx.restore();
 
   gameCtx.font = '20px sans-serif';
@@ -4178,7 +4180,10 @@ function drawBalloonGame() {
   const angle = Math.atan2(balloonGame.aimY - (gameCanvas.height - 10), balloonGame.aimX - gameCanvas.width / 2);
   gameCtx.rotate(angle + Math.PI / 2);
   gameCtx.font = '30px sans-serif';
-  gameCtx.fillText(skin('balloons', '🔫'), 0, 0);
+  const arme = skin('balloons', 'boutique/bo-13.webp');
+  const pencheArme = { 'boutique/bo-13.webp': -0.55, 'boutique/bo-14.webp': -0.75, 'boutique/bo-15.webp': -1.45, 'boutique/bo-16.webp': -0.7 }[arme];
+  if (pencheArme !== undefined && jeuImg(arme)) { gameCtx.rotate(pencheArme); jeuDessin(arme, 0, -26, 66); }
+  else gameCtx.fillText(/\.webp$/.test(arme) ? '🔫' : arme, 0, 0);
   gameCtx.restore();
 
   gameCtx.fillStyle = '#26263a';
