@@ -8,6 +8,8 @@
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
   // Le catalogue (le meme que sur le serveur)
+  // Tous les prix de la boutique sont multiplies par 3 (les skins doivent se meriter !)
+  const PRIX_FOIS = 3; const cout = (p) => p * PRIX_FOIS;
   const CAT = window.CATALOGUE_SKINS = [
     { cat: 'avatar', titre: '😀 Avatars (à côté de ton prénom)', items: [
       ['av-chat', '🐱', 20], ['av-chien', '🐶', 20], ['av-renard', '🦊', 30], ['av-panda', '🐼', 30], ['av-grenouille', '🐸', 30], ['av-lion', '🦁', 50],
@@ -88,7 +90,7 @@
       if (!c.sans) html += `<button class="cl-card bq ${!etat.choix[c.cat] ? 'bq-on' : ''}" data-cat="${c.cat}" data-id=""><span class="big">${c.cat === 'avatar' ? '🙂' : '↩️'}</span><small>${c.cat === 'avatar' ? 'Aucun' : 'Normal'}</small></button>`;
       for (const [id, ic, prix] of c.items) {
         const a = etat.achetes.includes(id); const on = etat.choix[c.cat] === id;
-        html += `<button class="cl-card bq ${on ? 'bq-on' : ''}" data-cat="${c.cat}" data-id="${id}"><span class="big">${window.SkinsPool ? SkinsPool.html(ic, 64) : ic}</span><small>${on ? '✅ Choisi' : a ? 'Choisir' : prix + ' ⭐'}</small></button>`;
+        html += `<button class="cl-card bq ${on ? 'bq-on' : ''}" data-cat="${c.cat}" data-id="${id}"><span class="big">${window.SkinsPool ? SkinsPool.html(ic, 64) : ic}</span><small>${on ? '✅ Choisi' : a ? 'Choisir' : cout(prix) + ' ⭐'}</small></button>`;
       }
       html += '</div>';
     }
@@ -100,8 +102,8 @@
     if (!id) { delete etat.choix[cat]; return fini(); }
     const t = trouver(id); if (!t) return;
     if (!etat.achetes.includes(id)) {
-      const ok = P() && P().spendStars(t.it[2]);
-      if (!ok) return dessiner('❌ Pas assez d\'étoiles : il en faut ' + t.it[2] + '. Fais une leçon pour en gagner !');
+      const ok = P() && P().spendStars(cout(t.it[2]));
+      if (!ok) return dessiner('❌ Pas assez d\'étoiles : il en faut ' + cout(t.it[2]) + '. Fais une leçon pour en gagner !');
       etat.achetes.push(id);
     }
     etat.choix[cat] = id;
