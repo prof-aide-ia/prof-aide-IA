@@ -108,7 +108,7 @@
   function blocOeuf() {
     if (!window.SkinsPool || !SkinsPool.oeuf) return '';
     const chances = SkinsPool.RARETES.map((r) => `<span class="bq-rar" style="position:static;transform:none;display:inline-block;background:${r.couleur}">${r.nom} ${Math.round(r.chance * 100)} %</span>`).join(' ');
-    let h = '<div class="bq-oeuf"><div class="bq-oeuf-ic">🥚</div><div style="flex:1"><b>Œuf surprise</b><br><small>Il contient un personnage au hasard que tu n\'as pas encore. Plus il est rare, moins tu as de chances de l\'avoir !</small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + chances + '</div></div>' +
+    let h = '<div class="bq-oeuf"><div class="bq-oeuf-ic">🥚</div><div style="flex:1"><b>Œuf surprise</b><br><small>Il contient un personnage <b>secret</b> qu\'on ne trouve <b>jamais dans la boutique</b> ! Plus il est rare, moins tu as de chances de l\'avoir.</small><br><small>🏆 Ta collection de l\'œuf : <b>' + SkinsPool.POOL_OEUF.filter((i) => etat.achetes.includes('pe-' + i)).length + ' / ' + SkinsPool.POOL_OEUF.length + '</b></small><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + chances + '</div></div>' +
       '<button class="cl-go" id="bqOeuf">Ouvrir : ' + cout(PRIX_OEUF) + ' ⭐</button></div>';
     if (resultat) {
       const r = resultat.rarete;
@@ -118,7 +118,7 @@
   }
   function ouvrirOeuf() {
     const sorti = SkinsPool.oeuf(etat.achetes);
-    if (!sorti) return dessiner('✅ Tu as déjà tous les personnages ! Bravo !');
+    if (!sorti) return dessiner('✅ Tu as déjà tous les personnages de l\'œuf ! Bravo !');
     if (!(P() && P().spendStars(cout(PRIX_OEUF)))) return dessiner('❌ Il te faut ' + cout(PRIX_OEUF) + ' ⭐ pour ouvrir un œuf. Fais une leçon pour en gagner !');
     etat.achetes.push(sorti.id);
     resultat = sorti;

@@ -28,10 +28,13 @@
   }
   function rang(id) { id = String(id || ''); if (/^ad-/.test(id)) return 0; return /^(pe|no)-/.test(id) ? rangDe(id) : -1; }
   function rarete(id) { const k = rang(id); return k < 0 ? null : RARETES[k]; }
+  // Les personnages de l'oeuf : tous les legendaires, presque la moitie des epiques et 1 sur 5 des autres. On ne peut PAS les acheter.
+  const dansOeuf = (i) => { const rg = rangDe('pe-' + i); return rg === 0 || hasard('oeuf-' + i)() < (rg === 1 ? 0.45 : 0.2); };
+  const POOL_OEUF = [...POOL.keys()].filter(dansOeuf);
   const trier = (items) => items.slice().sort((a, b) => rang(a[0]) - rang(b[0]));
   const avecPrix = (id, img) => [id, img, rarete(id).prix];
   function tirer(graine, n, sauf, filtre) {
-    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !sauf.includes(i) && (!filtre || filtre(rangDe('pe-' + i))));
+    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !dansOeuf(i) && !sauf.includes(i) && (!filtre || filtre(rangDe('pe-' + i))));
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     return idx.slice(0, n);
   }
@@ -73,12 +76,12 @@
     // si on a deja tous ceux de cette rarete, on prend la rarete d'en dessous (puis au-dessus)
     const ordre = [k0, ...[...RARETES.keys()].filter((k) => k > k0), ...[...RARETES.keys()].filter((k) => k < k0).reverse()];
     for (const k of ordre) {
-      const libres = [...POOL.keys()].filter((i) => rangDe('pe-' + i) === k && !deja.has('pe-' + i));
+      const libres = POOL_OEUF.filter((i) => rangDe('pe-' + i) === k && !deja.has('pe-' + i));
       if (libres.length) { const i = libres[Math.floor(r() * libres.length)]; return { id: 'pe-' + i, img: POOL[i], rarete: RARETES[k] }; }
     }
     return null;
   }
-  const api = { POOL, NOEL, RARETES, vitrine, vitrineNoel, emoji, tous, rarete, trier, oeuf };
+  const api = { POOL, NOEL, POOL_OEUF, RARETES, vitrine, vitrineNoel, emoji, tous, rarete, trier, oeuf };
   // Affiche un skin : une image si c'est un dessin, sinon l'emoji
   api.html = (v, taille) => (/\.(webp|png)$/.test(v || '') ? '<img src="' + v + '" alt="" width="' + (taille || 48) + '" height="' + (taille || 48) + '" style="object-fit:contain;vertical-align:middle;border-radius:10px">' : String(v || ''));
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
