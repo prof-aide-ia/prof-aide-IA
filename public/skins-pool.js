@@ -4,6 +4,8 @@
   // 100 personnages dessines avec ChatGPT (4 planches de 25, decoupees)
   const POOL = [];
   for (const t of ['metiers', 'animaux', 'magie', 'sports']) for (let i = 1; i <= 25; i++) POOL.push('skins/' + t + '-' + i + '.webp');
+  // 29 nouveaux amis (2 planches de plus) : ajoutes a la fin, pour que les anciens gardent leur rarete
+  for (let i = 1; i <= 29; i++) POOL.push('skins/amis-' + i + '.webp');
   // 50 personnages de Noel : la boutique de Noel n'ouvre qu'en decembre
   const NOEL = []; for (let i = 1; i <= 50; i++) NOEL.push('skins/noel-' + i + '.webp');
   // Le skin du createur du site : personne d'autre ne peut l'avoir
@@ -30,11 +32,13 @@
   function rarete(id) { const k = rang(id); return k < 0 ? null : RARETES[k]; }
   // Les personnages de l'oeuf : tous les legendaires, presque la moitie des epiques et 1 sur 5 des autres. On ne peut PAS les acheter.
   const dansOeuf = (i) => { const rg = rangDe('pe-' + i); return rg === 0 || hasard('oeuf-' + i)() < (rg === 1 ? 0.45 : 0.2); };
+  // les "toujours la" restent les memes qu'avant l'arrivee des nouveaux amis
+  const ANCIENS = 100;
   const POOL_OEUF = [...POOL.keys()].filter(dansOeuf);
   const trier = (items) => items.slice().sort((a, b) => rang(a[0]) - rang(b[0]));
   const avecPrix = (id, img) => [id, img, rarete(id).prix];
-  function tirer(graine, n, sauf, filtre) {
-    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !dansOeuf(i) && !sauf.includes(i) && (!filtre || filtre(rangDe('pe-' + i))));
+  function tirer(graine, n, sauf, filtre, max) {
+    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !dansOeuf(i) && !sauf.includes(i) && i < (max || POOL.length) && (!filtre || filtre(rangDe('pe-' + i))));
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     return idx.slice(0, n);
   }
@@ -42,12 +46,14 @@
     const d = date || new Date();
     const mois = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     const jour = mois + '-' + String(d.getDate()).padStart(2, '0');
-    const duMois = tirer('mois' + mois, 6, []);
+    // toujours la : 8 personnages rares ou communs qui ne partent jamais (tires comme avant l'arrivee des nouveaux amis)
+    const vieuxMois = tirer('mois' + mois, 6, [], null, ANCIENS);
+    const vieux = [...vieuxMois, ...tirer('jour' + jour, 2, vieuxMois, (k) => k <= 1, ANCIENS)];
+    const tjRares = tirer('toujours-rares', 3, vieux, (k) => k === 2, ANCIENS);
+    const toujours = [...tjRares, ...tirer('toujours-communs', 5, vieux, (k) => k === 3, ANCIENS)];
+    const duMois = tirer('mois' + mois, 6, toujours);
     // ceux du jour sont toujours rares : epiques ou legendaires
-    const duJour = tirer('jour' + jour, 2, duMois, (k) => k <= 1);
-    // toujours la : 8 personnages rares ou communs qui ne partent jamais
-    const tjRares = tirer('toujours-rares', 3, [...duMois, ...duJour], (k) => k === 2);
-    const toujours = [...tjRares, ...tirer('toujours-communs', 5, [...duMois, ...duJour], (k) => k === 3)];
+    const duJour = tirer('jour' + jour, 2, [...duMois, ...toujours], (k) => k <= 1);
     const liste = (ids) => trier(ids.map((i) => avecPrix('pe-' + i, POOL[i])));
     return { mois: liste(duMois), jour: liste(duJour), toujours: liste(toujours) };
   }
