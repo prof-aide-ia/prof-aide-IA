@@ -736,8 +736,8 @@
     state.waitingDetail = notion;
     const sujet = notion.titre || (notion.mots && notion.mots[0]) || 'ça';
     return {
-      reponse: `D'accord, on va y arriver ! Dis-moi ce que tu n'arrives pas à faire exactement avec « ${sujet} ». Par exemple : un mot que tu ne comprends pas, une étape, ou un exercice précis que tu dois faire.`,
-      tableau: 'Qu\'est-ce qui te bloque ?',
+      reponse: `Pas de souci, on va y arriver ensemble ! Qu'est-ce que tu ne comprends pas dans « ${sujet} » ? Dis-moi par exemple un mot que tu ne connais pas, une étape, ou l'exercice que tu dois faire.`,
+      tableau: `Qu'est-ce que tu ne comprends pas dans « ${sujet.length > 28 ? sujet.slice(0, 26) + '…' : sujet} » ?`,
     };
   }
 
@@ -747,7 +747,7 @@
     return {
       reponse: "Merci, je comprends mieux ! Je t'explique autrement, une petite seconde...",
       tableau: null,
-      askClaude: `Je travaille sur « ${sujet} » et je n'ai pas compris cette explication : ${n.texte || ''} Voici ce qui me bloque : « ${String(detail || '').slice(0, 200)} ». Explique-moi autrement, plus simplement, en partant de ce qui me bloque, avec un exemple de la vie de tous les jours.`,
+      askClaude: n.texte ? `Je travaille sur « ${sujet} » et je n'ai pas compris cette explication : ${n.texte} Voici ce qui me bloque : « ${String(detail || '').slice(0, 200)} ». Explique-moi autrement, plus simplement, en partant de ce qui me bloque, étape par étape, avec un exemple de la vie de tous les jours.` : `Je ne comprends pas « ${sujet} ». Voici ce qui me bloque : « ${String(detail || '').slice(0, 200)} ». Explique-moi en partant de ce qui me bloque, étape par étape, avec un exemple de la vie de tous les jours.`,
       again: true,
     };
   }
@@ -851,8 +851,31 @@
       return explainAgain(n, raw);
     }
     const notUnderstood = /^(je (ne )?comprends? (pas|rien)|j'ai (pas|rien) compris|pas compris|toujours pas|je vois pas|je n'y arrive pas|j'y arrive pas|j'arrive pas|explique (encore|autrement|mieux|plus simplement)|reexplique|re-explique|encore)\b/.test(low);
-    if (notUnderstood && !q && state.lastNotion) return askWhatBlocks(state, state.lastNotion);
+    if (notUnderstood && !q) {
+      const reste = low.replace(/^(je (ne )?comprends? (pas|rien)|j'ai (pas|rien) compris|pas compris|toujours pas|je vois pas|je n'y arrive pas|j'y arrive pas|j'arrive pas)\s*((a|au|aux|dans|avec|les|le|la|des|du|de|en)\s+|l')*/, '').replace(/[?!.]+$/, '').trim();
+      const dequoi = reste.length > 2 ? (findNotion(raw) || findNotionByText(raw) || { titre: reste, mots: [reste], texte: '' }) : state.lastNotion;
+      if (dequoi) { if (dequoi.texte) state.lastNotion = dequoi; return askWhatBlocks(state, dequoi); }
+      // sansSujet : on ne sait pas de quoi il parle, alors on lui demande
+      state.waitingDetail = { titre: ctx.subject || 'ta leçon', mots: [], texte: '' };
+      return { reponse: "Pas de souci, on va y arriver ensemble ! Qu'est-ce que tu ne comprends pas ? Dis-moi le mot, la leçon ou l'exercice, et on regarde ça ensemble.", tableau: "Qu'est-ce que tu ne comprends pas ?" };
+    }
     const isQuestion = /\?\s*$/.test(raw) || /^(c'est quoi|qu'est-ce|comment|pourquoi|explique|ca veut dire|que veut dire|je comprends pas|j'ai pas compris|je comprend pas|c'est comment|a quoi sert|quand|qui (est|etait)|ou (est|se trouve)|quel)/.test(low) || /\b(ca marche|explique|c'est quoi)\b/.test(low);
+
+    // Les petits mots de tous les jours : Toto repond comme un vrai prof, sans chercher une lecon au hasard
+    const court = low.replace(/[!?.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const PETITS_MOTS = [
+      [/^(salut|bonjour|coucou|hello|yo|wesh|bonsoir|hey|slt|cc|kikou)( toto| prof| le prof)?$/, () => pick(['Salut ! Je suis prêt. Pose-moi une question de cours, ou dis « interroge-moi » et je te pose des questions.', 'Coucou ! On travaille quoi aujourd\'hui ? Pose-moi une question, ou dis « interroge-moi ».'])],
+      [/^(ca va|ça va|comment ca va|comment ça va|tu vas bien|comment vas tu|comment vas-tu)( toto)?$/, () => 'Ça va super, merci ! Et toi ? Dis-moi sur quoi tu veux travailler, ou dis « interroge-moi » pour un petit défi.'],
+      [/^(merci|merci beaucoup|merci toto|merci prof|super|cool|genial|génial|top|trop bien|parfait|bravo)( toto)?$/, () => 'Avec plaisir ! Tu veux que je t\'interroge pour vérifier que tu as bien compris ? Dis « interroge-moi ».'],
+      [/^(ok|okay|oki|d'accord|d accord|dac|dacc|ah ok|ah d'accord|je vois|compris|j'ai compris|j ai compris)$/, () => 'Super ! Tu as une autre question ? Ou dis « interroge-moi » et je vérifie que tu as bien retenu.'],
+      [/^(lol|mdr|ptdr|haha|hahaha|hihi|xd)$/, () => '😄 Content de te faire rire ! Allez, on continue : pose-moi une question ou dis « interroge-moi ».'],
+      [/^(jsp|je sais pas|je ne sais pas|sais pas|aide moi|aide-moi|aide|help|je suis perdu|je suis perdue)$/, () => 'Pas de souci, je suis là pour ça ! Dis-moi ce que tu dois faire : le titre de ta leçon, ton exercice, ou un mot que tu ne comprends pas.'],
+      [/^(tu es qui|t'es qui|t es qui|qui es tu|qui es-tu|c'est qui toi|tu t'appelles comment|comment tu t'appelles|tu es quoi)$/, () => 'Je suis Toto, la petite IA du prof ! J\'explique les leçons, je donne des indices sans donner la réponse, et je peux t\'interroger. Pose-moi une question !'],
+      [/^(je m'ennuie|je m ennuie|j'ai faim|j ai faim|je suis fatigue|je suis fatiguee|je suis fatiguée|j'en ai marre|j en ai marre)$/, () => 'Courage, tu fais du super travail ! Fais une petite pause si tu veux, puis on fait juste 5 minutes : dis « interroge-moi » pour un petit défi.'],
+    ];
+    if (!q && !(state.offer && /^(ok|okay|oki|d'accord|d accord|dac|dacc)$/.test(court))) for (const [re, rep] of PETITS_MOTS) if (re.test(court)) return { reponse: rep(), tableau: null };
+    // "oui", "non", "bof" tout seuls ne sont jamais une question de cours
+    const petitMot = /^(oui|ouais|yes|non|nan|bof|ok)$/.test(court);
 
     // Un calcul demande : "combien font 7 fois 8 ?" -> on aide a le trouver, sans donner la reponse
     const calc = (isQuestion || !q || /combien/.test(low)) ? parseCalc(raw) : null;
@@ -867,14 +890,14 @@
     // Une question de culture : "quelle est la capitale du japon", "qui a invente l'ampoule",
     // "comment on dit chien en anglais" -> Mon IA cherche dans ses 1 200+ questions
     const isFactual = /^(qui|quand|quel|quelle|quels|quelles|combien|ou |en quelle|comment (on dit|dit-on|dit on|se dit|s'appelle|on appelle)|how do you say|what is)/.test(low) || /\b(capitale|invente|decouvert|traduction|traduis|en anglais|en espagnol|en allemand|en italien|annee|date)\b/.test(low);
-    const fact = (isQuestion || isFactual || !q) ? findFact(raw) : null;
+    const fact = (isQuestion || isFactual || !q) && !petitMot ? findFact(raw) : null;
     // (si c'est justement la question de l'interrogation en cours, on ne donne pas la reponse !)
     const cheating = fact && q && normalize(fact.q) === normalize(q.q);
     if (cheating) return giveHint(state, ctx, 'Ah, tu essaies de me faire donner la réponse ! 😉');
 
     // Une question de cours : "comment ca marche les fois ?", "c'est quoi un denominateur"
     // (pour une question de fait — qui, quand, combien... — une notion au hasard serait une betise : on prefere demander a Claude)
-    let notion = (isQuestion || !q) && !isFactual ? findNotion(raw) : null;
+    let notion = (isQuestion || !q) && !isFactual && !petitMot ? findNotion(raw) : null;
     // Une question "pourquoi / comment / explique" demande une explication, pas un fait de quiz
     // (sinon "pourquoi le ciel est bleu" tomberait sur une question de grammaire avec « le ciel est bleu » !)
     const wantsExplanation = /^(pourquoi|comment|explique|c'est quoi|qu'est-ce|a quoi sert|ca veut dire|que veut dire)/.test(low) && !/^comment (on dit|dit-on|dit on|se dit|s'appelle|on appelle)/.test(low);
@@ -886,7 +909,7 @@
       return { reponse: `${intro} ${cap(fact.answer)}.${extra}${state.offer && state.offer.length ? ' Tu veux que je t\'interroge sur ce thème ? Dis « oui » !' : ''}`, tableau: `${fact.q.length > 40 ? fact.q.slice(0, 38) + '…' : fact.q} ${cap(fact.answer)}` };
     }
     // Dernier essai : chercher la notion avec les mots de son explication
-    if (!notion && !isFactual && (isQuestion || !q)) notion = findNotionByText(raw);
+    if (!notion && !isFactual && !petitMot && (isQuestion || !q)) notion = findNotionByText(raw);
     if (notion) {
       if (!q && state.lastNotion === notion) return askWhatBlocks(state, notion);
       state.lastNotion = notion;

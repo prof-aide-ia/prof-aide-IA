@@ -2267,13 +2267,19 @@ async function reviewTotoAnswer(question, r) {
 async function askClaudeForMonIA(question, again) {
   setStatus('thinking', t('statusThinking'));
   try {
-    const res = await fetch('/api/demande-claude', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question, grade, subject: subject.label, again: Boolean(again), history: history.slice(-8, -2) }),
-    });
-    const data = await res.json();
-    if (data.error || !data.notion) throw new Error(data.error || 'pas de reponse');
+    let data = null;
+    for (let essaiClaude = 0; essaiClaude < 2 && !(data && data.notion); essaiClaude++) {
+      if (essaiClaude) await new Promise((r) => setTimeout(r, 1500));
+      try {
+        const res = await fetch('/api/demande-claude', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ question, grade, subject: subject.label, again: Boolean(again), history: history.slice(-8, -2) }),
+        });
+        data = await res.json();
+      } catch (e) { data = null; }
+    }
+    if (!data || data.error || !data.notion) throw new Error((data && data.error) || 'pas de reponse');
     const n = data.notion;
     if (data.appris) MonIA.learn(n);
     const texte = n.mots && n.mots.length ? MonIA.explainLearned(n) : n.texte;

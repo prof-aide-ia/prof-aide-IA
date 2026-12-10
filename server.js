@@ -9,6 +9,7 @@ if (!process.execArgv.some((a) => a.startsWith('--max-http-header-size'))) {
   return;
 }
 require('dotenv').config();
+function coupeMot(s, max) { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= max) return s; const c = s.slice(0, max); const i = c.lastIndexOf(' '); return (i > max / 2 ? c.slice(0, i) : c).replace(/[,;:]$/, '') + '…'; }
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -483,7 +484,7 @@ REPONSE COURTE pour économiser : pas de blabla.
     const improved = {
       mots: sameTopic ? notion.mots.map(stripAcc).filter((m) => m.length >= 2 && m.length <= 40).slice(0, 8) : ownWords,
       titre: sameTopic ? clean(notion.titre, 60) : undefined, texte: clean(r.texte, 600), exemple: clean(r.exemple, 400),
-      astuce: clean(r.astuce, 300), tableau: clean(r.tableau, 70),
+      astuce: clean(r.astuce, 300), tableau: coupeMot(r.tableau, 90),
       quiz: sameTopic && Array.isArray(notion.quiz) ? notion.quiz.filter((x) => typeof x === 'string').slice(0, 6) : [],
       remplace: sameTopic ? stripAcc(notion.mots[0]).slice(0, 40) : undefined, appris: today, question: q, sujet: clean(subject, 60),
     };
@@ -581,18 +582,18 @@ Explique la notion simplement, avec un ton chaleureux de prof (tutoiement, phras
 Ne dis que des choses dont tu es sur (comme dans un manuel scolaire).
 
 Reponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format exact :
-{"mots": ["3 a 6 mots-cles en minuscules sans accents, precis, que l'eleve pourrait utiliser pour reposer cette question"], "titre": "titre court de la notion", "texte": "explication en 1 a 3 phrases", "exemple": "un exemple concret de la vie de tous les jours", "astuce": "une astuce pour retenir", "tableau": "resume de 60 caracteres max", "source": "l'adresse de la page fiable la plus utile, ou null"}
+{"mots": ["3 a 6 mots-cles en minuscules sans accents, precis, que l'eleve pourrait utiliser pour reposer cette question"], "titre": "titre court de la notion", "texte": "explication complete en 3 a 5 phrases courtes : ce que c'est, comment ca marche etape par etape, et a quoi ca sert", "exemple": "un exemple concret de la vie de tous les jours", "astuce": "une astuce pour retenir", "tableau": "resume de 60 caracteres max", "source": "l'adresse de la page fiable la plus utile, ou null"}
 Si la question n'a rien a voir avec l'ecole ou n'est pas correcte, reponds {"hors_sujet": true, "texte": "une phrase gentille pour ramener l'eleve vers ses devoirs"}.`;
 
   try {
     // D'abord avec la recherche sur les sites fiables ; si la recherche n'est pas disponible, sans elle
     let raw, sources = [];
     // Pour repondre le plus vite possible : pas de recherche internet (Claude repond directement)
-    raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 700);
+    raw = await callClaude(system, [{ role: 'user', content: contexte + q }], 1000);
     // Avec la recherche internet, Claude ajoute parfois du texte autour du JSON : on prend juste le JSON
     const lireJson = (t) => { try { const x = String(t || ''); return JSON.parse(x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1)); } catch { return null; } };
     let n = lireJson(raw);
-    if (!n || typeof n.texte !== 'string') { sources = []; n = lireJson(await callClaude(system, [{ role: 'user', content: contexte + q }], 700)); }
+    if (!n || typeof n.texte !== 'string') { sources = []; n = lireJson(await callClaude(system, [{ role: 'user', content: contexte + q }], 1000)); }
     if (!n) return res.status(502).json({ error: 'Reponse de Claude invalide.' });
     // La source affichee doit etre une page fiable que Claude a VRAIMENT lue pendant sa recherche
     // (jamais une adresse qu'il aurait juste ecrite de memoire)
@@ -607,7 +608,7 @@ Si la question n'a rien a voir avec l'ecole ou n'est pas correcte, reponds {"hor
     const clean = (s, max) => (typeof s === 'string' ? s.trim().slice(0, max) : undefined);
     const notion = {
       mots, titre: clean(n.titre, 60), texte: clean(n.texte, 600), exemple: clean(n.exemple, 400),
-      astuce: clean(n.astuce, 300), tableau: clean(n.tableau, 70), quiz: [], source,
+      astuce: clean(n.astuce, 300), tableau: coupeMot(n.tableau, 90), quiz: [], source,
       appris: new Date().toISOString().slice(0, 10), question: q, sujet: clean(subject, 60),
     };
     // Toto ne garde jamais une reponse qui enfreint ses regles (gros mot, sujet interdit, Wikipedia...)
@@ -786,13 +787,20 @@ app.post('/api/video-search', async (req, res) => {
   try {
     const verdict = await classifyTopic(subject);
     if (!verdict.educatif) return res.status(400).json({ error: NOT_EDUCATIONAL_MESSAGE });
-    const query = await buildVideoSearchQuery(grade, subject, history, verdict.sport);
+    let query = '';
+    try { query = await buildVideoSearchQuery(grade, subject, history, verdict.sport); } catch (e) { console.error(e); }
     if (/NON_EDUCATIF/i.test(query)) return res.status(400).json({ error: NOT_EDUCATIONAL_MESSAGE });
-    const result = await youtubeSearch.GetListByKeyword(query, false, 8, [{ type: 'video' }]);
-    const items = result.items || [];
+    // Plusieurs recherches, de la plus precise a la plus simple : il y a toujours une video qui explique
+    const sujet = String(subject || '').slice(0, 60);
+    const requetesVideo = [query, sujet + ' ' + (grade || '') + ' cours', sujet + ' explication pour enfants', sujet + ' lumni', sujet].map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+    let items = [];
+    for (const q of requetesVideo) {
+      try { const result = await youtubeSearch.GetListByKeyword(q, false, 8, [{ type: 'video' }]); items = (result.items || []).filter((it) => it && it.id); } catch (e) { console.error('recherche video', e.message); }
+      if (items.length) break;
+    }
 
     if (items.length === 0) {
-      return res.status(404).json({ error: 'Aucune video trouvee pour ce theme.' });
+      return res.status(404).json({ error: 'YouTube ne répond pas pour le moment. Réessaie dans une minute !' });
     }
 
     // On privilegie une video de Lumni (chaine educative officielle) si elle apparait dans les resultats
@@ -802,7 +810,7 @@ app.post('/api/video-search', async (req, res) => {
     res.json({ videoId: chosen.id, title: chosen.title || '', sport: verdict.sport });
   } catch (err) {
     console.error(err);
-    res.status(502).json({ error: 'La recherche video a echoue.' });
+    res.status(502).json({ error: 'YouTube ne répond pas pour le moment. Réessaie dans une minute !' });
   }
 });
 
@@ -1386,16 +1394,26 @@ app.post('/api/cours/lecon', safe(async (req, res) => {
   const pt = plan && plan.ok && plan.titres[(n - 1) % PAR_CHAPITRE];
   if (!pt) return res.status(400).json({ error: 'Leçon inconnue.' });
   const t = pt.titre;
-  await fabriquerUneFois(c.base + '_' + n + '_' + niveau, req, res, async () => {
-    const txt = await callClaude('Tu es un professeur français bienveillant pour enfants. Tes réponses sont exactes. Réponds UNIQUEMENT en JSON valide.', [{ role: 'user', content:
+  // les lecons voisines, pour ne pas repeter la meme chose
+  const voisines = plan.titres.filter((x, k) => Math.abs(k - (n - 1) % PAR_CHAPITRE) <= 3 && k !== (n - 1) % PAR_CHAPITRE).map((x) => x.titre);
+  await fabriquerUneFois(c.base + '_' + n + '_' + niveau + '_v2', req, res, async () => {
+    const txt = await callClaude('Tu es un professeur français bienveillant pour enfants. Tes réponses sont exactes, vivantes et jamais répétitives. Réponds UNIQUEMENT en JSON valide.', [{ role: 'user', content:
       'Leçon "' + t + '" de ' + c.m + ', classe de ' + c.classe + ', niveau ' + NIVEAUX_COURS[niveau] + '. ' +
-      'Écris un cours très court et clair (3 à 5 phrases simples), un exemple, une astuce pour retenir, puis 6 questions à choix multiples (4 choix, une seule bonne) sur CE cours, de plus en plus dures, avec une explication courte de la bonne réponse. ' +
-      'Format : {"cours":"...","exemple":"...","astuce":"...","questions":[{"q":"...","choix":["...","...","...","..."],"bonne":0,"pourquoi":"..."}]}' }], 2500);
+      (voisines.length ? 'Les leçons juste avant et après sont : ' + voisines.join(' ; ') + '. Ne répète PAS ce qu\'elles disent : parle seulement de ce qui est propre à « ' + t + ' », avec des exemples nouveaux. ' : '') +
+      'Écris une vraie leçon complète et claire, avec des phrases simples adaptées à l\'âge : une phrase d\'accroche qui donne envie, puis 3 ou 4 parties (chacune avec un petit titre et 2 à 4 phrases qui expliquent vraiment, étape par étape), un exemple concret détaillé, l\'erreur que les élèves font souvent, une astuce pour retenir, un résumé en 3 points. ' +
+      'Fais aussi une carte mentale de la leçon : l\'idée au centre, et 4 ou 5 branches avec chacune 2 ou 3 idées très courtes (3 à 6 mots). ' +
+      'Puis 8 questions à choix multiples (4 choix, une seule bonne) sur CETTE leçon, variées (définition, exemple, piège, application), de plus en plus dures, avec une explication courte de la bonne réponse. ' +
+      'Format : {"accroche":"...","parties":[{"titre":"...","texte":"..."}],"exemple":"...","erreur":"...","astuce":"...","resume":["...","...","..."],"carte":{"centre":"...","branches":[{"titre":"...","idees":["...","..."]}]},"questions":[{"q":"...","choix":["...","...","...","..."],"bonne":0,"pourquoi":"..."}]}' }], 5000);
     const j = jsonDe(txt);
     const questions = (Array.isArray(j.questions) ? j.questions : []).filter((q) => q && q.q && Array.isArray(q.choix) && q.choix.length >= 2 && Number.isInteger(q.bonne) && q.bonne >= 0 && q.bonne < Math.min(4, q.choix.length))
       .slice(0, 8).map((q) => ({ q: String(q.q).slice(0, 300), choix: q.choix.slice(0, 4).map((x) => String(x).slice(0, 150)), bonne: q.bonne, pourquoi: String(q.pourquoi || '').slice(0, 300) }));
-    if (questions.length < 3 || !j.cours) throw new Error('lecon_vide');
-    return { titre: t, niveau, cours: String(j.cours).slice(0, 1200), exemple: String(j.exemple || '').slice(0, 500), astuce: String(j.astuce || '').slice(0, 300), questions };
+    const s = (x, max) => String(x || '').trim().slice(0, max);
+    const parties = (Array.isArray(j.parties) ? j.parties : []).filter((p) => p && p.texte).slice(0, 5).map((p) => ({ titre: s(p.titre, 80), texte: s(p.texte, 900) }));
+    const resume = (Array.isArray(j.resume) ? j.resume : []).map((x) => s(x, 200)).filter(Boolean).slice(0, 4);
+    const carte = j.carte && Array.isArray(j.carte.branches) ? { centre: s(j.carte.centre || t, 60), branches: j.carte.branches.filter((b) => b && b.titre).slice(0, 6).map((b) => ({ titre: s(b.titre, 50), idees: (Array.isArray(b.idees) ? b.idees : []).map((x) => s(x, 70)).filter(Boolean).slice(0, 4) })) } : null;
+    const cours = s([j.accroche, ...parties.map((p) => p.texte)].filter(Boolean).join(' ') || j.cours, 3000);
+    if (questions.length < 3 || !cours) throw new Error('lecon_vide');
+    return { titre: t, niveau, accroche: s(j.accroche, 400), parties, cours, exemple: s(j.exemple, 700), erreur: s(j.erreur, 400), astuce: s(j.astuce, 300), resume, carte, questions };
   });
 }));
 

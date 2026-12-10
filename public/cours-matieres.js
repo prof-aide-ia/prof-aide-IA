@@ -77,13 +77,44 @@
 
   function lecon(m, c, plan, idx, L) {
     const retour = () => chemin(m, c, plan);
-    // 1) Le petit cours
-    B().innerHTML = top(esc(plan.titres[idx].emoji) + ' ' + esc(L.titre), true) +
-      `<div class="cl-info"><b>📖 Le cours</b><p>${esc(L.cours)}</p>${L.exemple ? `<p><b>✏️ Exemple :</b> ${esc(L.exemple)}</p>` : ''}${L.astuce ? `<p><b>💡 Astuce :</b> ${esc(L.astuce)}</p>` : ''}</div>` +
-      `<p><small>Niveau : ${NIV[L.niveau] || L.niveau}</small></p><button class="cl-go blue" id="cmLire">🔊 Écouter le cours</button><button class="cl-go" id="cmGo">J'ai compris, je m'entraîne !</button>`;
-    wire(retour);
-    document.getElementById('cmLire').onclick = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(L.cours + ' ' + (L.exemple || '') + ' ' + (L.astuce || '')); u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {} };
-    document.getElementById('cmGo').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} quiz(); };
+    // 1) La lecon : on choisit entre la lecon a lire et la carte mentale
+    let vue = get('coursVue', 'lecon');
+    const COUL = ['#ff7043', '#1cb0f6', '#58cc02', '#a560ff', '#ffb300', '#ff4b8b'];
+    function texteLecon() {
+      if (!L.parties || !L.parties.length) return '<p>' + esc(L.cours) + '</p>';
+      return (L.accroche ? '<p class="cm-accroche">' + esc(L.accroche) + '</p>' : '') +
+        L.parties.map((p, k) => '<div class="cm-partie" style="--c:' + COUL[k % COUL.length] + '"><b>' + (k + 1) + '. ' + esc(p.titre) + '</b><p>' + esc(p.texte) + '</p></div>').join('');
+    }
+    // la carte mentale : l'idee au centre, les branches autour (si la lecon n'en a pas, on la fabrique avec les parties)
+    function carteMentale() {
+      const C = L.carte && L.carte.branches && L.carte.branches.length ? L.carte : {
+        centre: L.titre,
+        branches: [...(L.parties || []).map((p) => ({ titre: p.titre, idees: p.texte.split(/(?<=[.!?])\s+/).slice(0, 2).map((x) => x.slice(0, 60)) })),
+          ...(L.exemple ? [{ titre: 'Exemple', idees: [L.exemple.slice(0, 70)] }] : []), ...(L.astuce ? [{ titre: 'Astuce', idees: [L.astuce.slice(0, 70)] }] : [])],
+      };
+      const br = C.branches.slice(0, 6);
+      const moitie = Math.ceil(br.length / 2);
+      const branche = (x, k) => '<div class="cm-br" style="--c:' + COUL[k % COUL.length] + '"><b>' + esc(x.titre) + '</b>' + (x.idees || []).map((i) => '<span>' + esc(i) + '</span>').join('') + '</div>';
+      return '<div class="cm-carte"><div class="cm-col">' + br.slice(0, moitie).map((x, k) => branche(x, k)).join('') + '</div>' +
+        '<div class="cm-centre"><span>' + esc(C.centre || L.titre) + '</span></div>' +
+        '<div class="cm-col">' + br.slice(moitie).map((x, k) => branche(x, k + moitie)).join('') + '</div></div>';
+    }
+    function afficher() {
+      const corps = vue === 'carte' ? carteMentale() :
+        '<div class="cl-info cm-lecon">' + texteLecon() +
+        (L.exemple ? '<div class="cm-boite ex"><b>✏️ Exemple</b><p>' + esc(L.exemple) + '</p></div>' : '') +
+        (L.erreur ? '<div class="cm-boite err"><b>⚠️ Attention au piège</b><p>' + esc(L.erreur) + '</p></div>' : '') +
+        (L.astuce ? '<div class="cm-boite ast"><b>💡 Astuce</b><p>' + esc(L.astuce) + '</p></div>' : '') +
+        (L.resume && L.resume.length ? '<div class="cm-boite res"><b>📌 À retenir</b><ul>' + L.resume.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + '</div>';
+      B().innerHTML = top(esc(plan.titres[idx].emoji) + ' ' + esc(L.titre), true) +
+        '<div class="cm-choix"><button class="' + (vue === 'lecon' ? 'on' : '') + '" data-vue="lecon">📖 Leçon</button><button class="' + (vue === 'carte' ? 'on' : '') + '" data-vue="carte">🧠 Carte mentale</button></div>' + corps +
+        '<p><small>Niveau : ' + (NIV[L.niveau] || L.niveau) + '</small></p><button class="cl-go blue" id="cmLire">🔊 Écouter le cours</button><button class="cl-go" id="cmGo">J\'ai compris, je m\'entraîne !</button>';
+      wire(retour);
+      B().querySelectorAll('[data-vue]').forEach((x) => (x.onclick = () => { vue = x.dataset.vue; put('coursVue', vue); afficher(); }));
+      document.getElementById('cmLire').onclick = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance([L.cours, L.exemple, L.erreur, L.astuce].filter(Boolean).join(' ')); u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {} };
+      document.getElementById('cmGo').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} quiz(); };
+    }
+    afficher();
 
     // 2) Les questions, avec 3 coeurs
     function quiz() {
@@ -126,6 +157,17 @@
       show();
     }
   }
+
+  const css = document.createElement('style');
+  css.textContent = '#coursLangues .cm-choix{display:flex;gap:6px;background:#eef1f8;border-radius:16px;padding:5px;margin:8px 0 12px}#coursLangues .cm-choix button{flex:1;border:0;border-radius:12px;padding:10px;font-weight:800;font-size:15px;background:transparent;color:#56607a;cursor:pointer}#coursLangues .cm-choix button.on{background:#fff;color:#1cb0f6;box-shadow:0 2px 0 #d5dbe8}' +
+    '#coursLangues .cm-lecon p{margin:6px 0;line-height:1.5}#coursLangues .cm-accroche{font-size:16px;font-weight:700;color:#3c2a8a}#coursLangues .cm-partie{border-left:5px solid var(--c);padding:4px 0 4px 10px;margin:10px 0}#coursLangues .cm-partie b{color:var(--c)}' +
+    '#coursLangues .cm-boite{border-radius:14px;padding:8px 12px;margin:10px 0}#coursLangues .cm-boite p,#coursLangues .cm-boite ul{margin:4px 0}#coursLangues .cm-boite.ex{background:#eaf6ff}#coursLangues .cm-boite.err{background:#fff0ef}#coursLangues .cm-boite.ast{background:#fff8dc}#coursLangues .cm-boite.res{background:#eaffd9}' +
+    '#coursLangues .cm-carte{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:10px 0;padding:14px 8px;border-radius:20px;background:radial-gradient(circle at center,#f3eaff,#fff 70%)}#coursLangues .cm-col{display:flex;flex-direction:column;gap:10px}' +
+    '#coursLangues .cm-centre{display:flex;align-items:center;justify-content:center;width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#7b5cff,#1cb0f6);color:#fff;font-weight:800;text-align:center;padding:10px;box-sizing:border-box;box-shadow:0 6px 0 #4b3fd6;font-size:14px}' +
+    '#coursLangues .cm-br{position:relative;border:3px solid var(--c);border-radius:16px;background:#fff;padding:6px 8px;display:flex;flex-direction:column;gap:3px}#coursLangues .cm-br b{color:var(--c);font-size:14px}#coursLangues .cm-br span{font-size:12px;background:color-mix(in srgb,var(--c) 14%,#fff);border-radius:8px;padding:2px 6px}' +
+    '#coursLangues .cm-col:first-child .cm-br::after,#coursLangues .cm-col:last-child .cm-br::before{content:"";position:absolute;top:50%;width:10px;height:3px;background:var(--c)}#coursLangues .cm-col:first-child .cm-br::after{right:-13px}#coursLangues .cm-col:last-child .cm-br::before{left:-13px}' +
+    '@media (max-width:520px){#coursLangues .cm-carte{grid-template-columns:1fr}#coursLangues .cm-centre{margin:0 auto;order:-1}#coursLangues .cm-br::after,#coursLangues .cm-br::before{display:none}}';
+  document.head.appendChild(css);
 
   window.ouvrirCoursMatieres = ouvrir;
   const apres = document.getElementById('openLanguesBtn') || document.getElementById('openGamesBtn');

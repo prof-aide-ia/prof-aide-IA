@@ -1,0 +1,56 @@
+/* Un site plus joli : fond avec des bulles de couleur, cadres plus ronds, boutons brillants */
+body::before {
+  background:
+    radial-gradient(circle at 10% 16%, rgba(124, 92, 255, .16) 0 130px, transparent 131px),
+    radial-gradient(circle at 90% 10%, rgba(28, 176, 246, .14) 0 95px, transparent 96px),
+    radial-gradient(circle at 84% 82%, rgba(255, 150, 0, .12) 0 150px, transparent 151px),
+    radial-gradient(circle at 6% 88%, rgba(88, 204, 2, .12) 0 110px, transparent 111px),
+    radial-gradient(circle at 50% 50%, rgba(255, 75, 139, .06) 0 220px, transparent 221px),
+    linear-gradient(160deg, #eef1ff 0%, #f7f0ff 50%, #fff5fb 100%);
+}
+
+/* les grands cadres : plus ronds, avec un petit relief */
+.video-panel, .board-panel, .activites-large {
+  border-radius: 24px;
+  border: 2px solid rgba(124, 92, 255, .10);
+  box-shadow: 0 8px 0 rgba(90, 63, 214, .07), 0 16px 32px rgba(90, 63, 214, .14);
+}
+
+/* la bulle du prof */
+.prof-bubble {
+  background: linear-gradient(135deg, #ffffff, #f6f2ff);
+  border: 2px solid #ece6ff;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #ece6ff;
+}
+.bubble-avatar { background: linear-gradient(135deg, #ece7ff, #d9f1ff); }
+
+/* les onglets Voix / Ecrire */
+.mode-tabs { background: #efeaff; border-radius: 16px; padding: 5px; }
+.mode-tab { border-radius: 12px; font-weight: 700; transition: background .15s, color .15s; }
+.mode-tab:hover { background: rgba(255, 255, 255, .6); }
+.mode-tab.active { box-shadow: 0 3px 0 rgba(90, 63, 214, .22); }
+
+/* les tuiles : un reflet brillant en haut, comme des bonbons */
+.extra-buttons .extra-btn { position: relative; overflow: hidden; }
+.extra-buttons .extra-btn::after {
+  content: "";
+  position: absolute;
+  left: 8%; right: 8%; top: 4px;
+  height: 32%;
+  border-radius: 14px;
+  background: linear-gradient(rgba(255, 255, 255, .38), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.extra-titre { font-size: 1.08em !important; letter-spacing: .2px; }
+
+/* les fenetres (lecons, boutique, zoo...) : titres plus jolis */
+#coursLangues .cl-top h2 { letter-spacing: .2px; }
+#coursLangues .cl-info { border-radius: 18px; }
+#coursLangues .cl-card { transition: transform .12s ease; }
+#coursLangues .cl-card:hover { transform: translateY(-2px); }
+
+/* les petits mouvements doux, sauf pour ceux qui ne les aiment pas */
+@media (prefers-reduced-motion: reduce) {
+  #coursLangues .cl-card:hover { transform: none; }
+}

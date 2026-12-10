@@ -5,7 +5,7 @@
   const COUL = {
     monIABtn: '#7b5cff', interroBtn: '#ff7a00', openVideoBtn: '#e53935', openFicheBtn: '#1cb0f6', openGamesBtn: '#58cc02',
     openLeconsBtn: '#3d5afe', openClassementBtn: '#ffb300', openBoutiqueBtn: '#ff4b8b', openVisageBtn: '#ff8a65',
-    openZooBtn: '#43a047', openEchecsBtn: '#455a64', openLanguesBtn: '#00bfa5',
+    openZooBtn: '#43a047', openEchecsBtn: '#455a64', openLanguesBtn: '#00bfa5', tuileQcm: '#8e24aa', tuileEval: '#00897b', tuileEcrit: '#f4511e',
   };
   // les icones dessinees avec ChatGPT (icones/act-N.webp)
   const ICONES = { monIABtn: 1, interroBtn: 2, openVideoBtn: 3, openFicheBtn: 4, openGamesBtn: 5, openLeconsBtn: 6, openClassementBtn: 7, openBoutiqueBtn: 8, openVisageBtn: 9, openZooBtn: 10, openEchecsBtn: 11, openLanguesBtn: 12 };
@@ -48,6 +48,18 @@
       b.append(ic, lb);
     }
   }
+  // Les questions : avant elles etaient cachees dans un onglet, maintenant ce sont des tuiles
+  const QUESTIONS = [['tuileQcm', '🎯 QCM', 'launchQuizBtn'], ['tuileEval', '📋 Évaluation', 'launchEvalBtn'], ['tuileEcrit', '✍️ Réponses écrites', 'launchEcritBtn']];
+  let apres = document.getElementById('openVideoBtn');
+  for (const [id, txt, cible] of QUESTIONS) {
+    if (document.getElementById(id) || !document.getElementById(cible)) continue;
+    const b = document.createElement('button'); b.id = id; b.className = 'extra-btn'; b.textContent = txt;
+    b.title = document.getElementById(cible).textContent.trim();
+    b.onclick = () => document.getElementById(cible).click();
+    if (apres && apres.parentNode === zone) { zone.insertBefore(b, apres.nextSibling); apres = b; } else zone.appendChild(b);
+  }
+  // l'onglet "Questions" n'est plus utile
+  const ongletQ = document.getElementById('modeQuestionsTab'); if (ongletQ) ongletQ.style.display = 'none';
   arranger();
   new MutationObserver(arranger).observe(zone, { childList: true, subtree: true, characterData: true });
 })();
