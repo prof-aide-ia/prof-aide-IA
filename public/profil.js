@@ -87,7 +87,6 @@
       ['📘', 'Première leçon', lecons, 1], ['📚', '10 leçons', lecons, 10], ['🎓', '50 leçons', lecons, 50],
       ['🦜', 'Première leçon de langue', langues, 1], ['🌍', '10 leçons de langue', langues, 10],
       ['😀', 'Mon visage', visage, 1], ['🛍️', 'Collectionneur (5 achats)', skins, 5],
-      ['🐣', '5 animaux au zoo', zoo, 5], ['🦁', '20 animaux au zoo', zoo, 20], ['🏰', 'Zoo légendaire', zoo, 43],
       ['♟️', 'Première victoire aux échecs', ech.total || 0, 1], ['👑', 'Battre l\'ordi difficile', ech.difficile || 0, 1],
     ];
   }

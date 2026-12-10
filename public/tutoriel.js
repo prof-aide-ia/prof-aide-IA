@@ -9,7 +9,7 @@
     ['📘', 'Leçons', '500 leçons dans chaque matière, adaptées à ta classe et à ton niveau. La mini-IA choisit si c\'est facile, normal ou difficile.', 'openLeconsBtn'],
     ['🦜', 'Langues', 'Apprends l\'anglais, l\'espagnol, le chinois… avec des exercices où tu écoutes et tu parles.', 'openLanguesBtn'],
     ['⭐', 'Gagne des étoiles', 'Chaque bonne réponse te donne des étoiles ⭐. Ta 🔥 série monte si tu travailles tous les jours.', 'starsBadge'],
-    ['🛍️', 'Dépense tes étoiles', 'Achète des personnages dans la 🛍️ Boutique, des visages dans 😀 Mon visage, et des animaux pour ton 🦁 Zoo !', 'openBoutiqueBtn'],
+    ['🛍️', 'Dépense tes étoiles', 'Achète des personnages dans la 🛍️ Boutique et des visages dans 😀 Mon visage !', 'openBoutiqueBtn'],
     ['🎮', 'Joue', 'Des mini-jeux et des ♟️ échecs contre l\'ordinateur.', 'openGamesBtn'],
     ['🏫', 'Tableau d\'honneur', 'Les meilleurs élèves de la semaine. Travaille 7 jours sur 7 pour monter de niveau (il y a 15 niveaux) !', 'openClassementBtn'],
     ['🚀', 'C\'est parti !', 'Tu peux revoir ce tutoriel quand tu veux avec le bouton ❓ en bas à gauche. Bon travail !'],
