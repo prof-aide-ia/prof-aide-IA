@@ -33,18 +33,12 @@
     const jours = Math.ceil((finMois - now) / 86400000);
     const heures = 24 - now.getHours();
     const dejaVus = new Set([...v.mois, ...v.jour, ...v.toujours].map((x) => x[0]));
-    const miens = SkinsPool.trier((etat.achetes || []).filter((id) => /^(pe|no)-/.test(id) && !dejaVus.has(id)).map((id) => [id, SkinsPool.emoji(id), 0]));
+    const miens = SkinsPool.trier((etat.achetes || []).filter((id) => /^(pe|no)-/.test(id)).map((id) => [id, SkinsPool.emoji(id), 0]));
     const noel = SkinsPool.vitrineNoel();
     const out = [];
-    if (noel) out.push({ cat: 'avatar', titre: '🎄 Boutique de Noël : seulement en décembre, elle change chaque jour !', items: noel, sans: true });
     let admin = false; try { admin = Boolean(P() && P().estAdmin); } catch (e) {}
     if (admin) out.push({ cat: 'avatar', titre: '👑 Rien que pour toi (créateur du site)', items: [['ad-admin', 'skins/admin.webp', 0], ['ad-createur', 'icone-prof-aide-ia.png', 0]], sans: true });
-    out.push(
-      { cat: 'avatar', titre: '⚡ Personnages du jour : rares, ils partent dans ' + heures + ' h !', items: v.jour, sans: true },
-      { cat: 'avatar', titre: '📅 Personnages du mois : ils partent dans ' + jours + ' jour(s)', items: v.mois, sans: true },
-      { cat: 'avatar', titre: '♾️ Toujours là : ils ne partent jamais', items: v.toujours, sans: true },
-    );
-    if (miens.length) out.push({ cat: 'avatar', titre: '🎒 Mes personnages (à moi pour toujours)', items: miens, sans: true });
+    out.push({ cat: 'avatar', titre: '🎒 Mes personnages (à moi pour toujours)', items: miens, sans: false });
     return out;
   }
 
@@ -82,10 +76,12 @@
     let stars = '';
     try { stars = document.getElementById('starsBadge').textContent; } catch (e) {}
     let html = `<div class="cl-top"><h2>🛍️ Boutique</h2><b>${esc(stars)}</b><button class="cl-close" data-x="1">✖</button></div>` +
-      '<div class="cl-info">Dépense tes étoiles pour un personnage ou des skins dans les jeux. La boutique change tous les jours et tous les mois : personne ne sait ce qui va arriver ! Ce que tu achètes est à toi pour toujours.' +
+      '<div class="cl-info">Tous les personnages et les skins des jeux se trouvent <b>dans des œufs</b> ! Choisis ton œuf, ouvre-le avec tes étoiles et découvre qui est dedans. Ce que tu gagnes est à toi pour toujours.' +
       (connecte() ? '' : '<br><small>👤 Connecte-toi pour garder tes achats sur tous tes appareils et montrer ton avatar sur le tableau d\'honneur.</small>') + '</div>' +
       (msg ? `<div class="cl-msg ${msg[0] === '✅' ? 'ok' : 'ko'}">${esc(msg)}</div>` : '') + blocOeuf();
-    for (const c of [...sectionsVitrine(), ...CAT]) {
+    // les avatars emoji ne se vendent plus (tous les personnages sont dans les oeufs) : on montre seulement ceux deja achetes
+    const avatarsMiens = (c) => (c.cat !== 'avatar' ? c : { ...c, titre: '😀 Mes anciens avatars', sans: true, items: c.items.filter((it) => etat.achetes.includes(it[0])) });
+    for (const c of [...sectionsVitrine(), ...CAT.map(avatarsMiens).filter((c) => c.items.length)]) {
       html += `<h3 style="margin:18px 0 8px">${esc(c.titre)}</h3><div class="cl-grid">`;
       const defaut = { cat: c.cat, id: '' };
       if (!c.sans) html += `<button class="cl-card bq ${!etat.choix[c.cat] ? 'bq-on' : ''}" data-cat="${c.cat}" data-id=""><span class="big">${c.cat === 'avatar' ? '🙂' : '↩️'}</span><small>${c.cat === 'avatar' ? 'Aucun' : 'Normal'}</small></button>`;
@@ -99,7 +95,7 @@
     B().innerHTML = html;
     B().querySelector('[data-x]').onclick = () => { box.style.display = 'none'; };
     B().querySelectorAll('.bq').forEach((b) => (b.onclick = () => cliquer(b.dataset.cat, b.dataset.id)));
-    const bo = B().querySelector('#bqOeuf'); if (bo) bo.onclick = ouvrirOeuf;
+    B().querySelectorAll('[data-sorte]').forEach((x) => (x.onclick = () => ouvrirOeuf(x.dataset.sorte)));
     const bj = B().querySelector('#bqOeufJeux'); if (bj) bj.onclick = ouvrirOeufJeux;
     const bm = B().querySelector('#bqMettre'); if (bm) bm.onclick = () => { etat.choix[bm.dataset.cat || 'avatar'] = bm.dataset.id; resultat = null; fini(bm.dataset.cat && bm.dataset.cat !== 'avatar' ? '✅ C\'est fait ! Tu l\'auras dans ton prochain jeu.' : '✅ Tu as mis ton nouveau personnage !'); };
   }
@@ -128,9 +124,17 @@
     if (!window.SkinsPool || !SkinsPool.oeuf) return '';
     const chances = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">' + SkinsPool.RARETES.map((r) => `<span class="bq-rar" style="position:static;transform:none;display:inline-block;background:${r.couleur}">${r.nom} ${Math.round(r.chance * 100)} %</span>`).join(' ') + '</div>';
     const jeuxTous = CAT.filter((c) => estJeu(c.cat)).flatMap((c) => c.items.map((it) => it[0]));
-    let h = '<div class="bq-oeuf"><div class="bq-oeuf-ic"><img src="boutique/oeuf-perso.webp" alt="" style="width:64px;height:64px;object-fit:contain"></div><div style="flex:1"><b>Œuf des personnages</b><br><small>Il contient un personnage <b>secret</b> qu\'on ne trouve <b>jamais dans la boutique</b> ! Plus il est rare, moins tu as de chances de l\'avoir.</small><br><small>🏆 Ta collection : <b>' + SkinsPool.POOL_OEUF.filter((i) => etat.achetes.includes('pe-' + i)).length + ' / ' + SkinsPool.POOL_OEUF.length + '</b></small>' + chances + '</div>' +
-      '<button class="cl-go" id="bqOeuf">Ouvrir : ' + cout(PRIX_OEUF) + ' ⭐</button></div>';
-    h += '<div class="bq-oeuf jeux"><div class="bq-oeuf-ic"><img src="boutique/oeuf-jeux.webp" alt="" style="width:64px;height:64px;object-fit:contain"></div><div style="flex:1"><b>Œuf des jeux vidéo</b><br><small>Les vaisseaux, serpents, paniers et armes des jeux ne s\'achètent pas : on les trouve <b>seulement dans cet œuf</b> !</small><br><small>🏆 Ta collection : <b>' + jeuxTous.filter((id) => etat.achetes.includes(id)).length + ' / ' + jeuxTous.length + '</b></small>' + chances + '</div>' +
+    let h = '<h3 style="margin:14px 0 8px">🥚 Choisis ton œuf de personnages</h3><div class="bq-sortes">';
+    for (const s of SkinsPool.sortes()) {
+      const ids = s.ids(); const a = ids.filter((id) => etat.achetes.includes(id)).length;
+      const apercu = ids.filter((id) => etat.achetes.includes(id)).slice(-3);
+      h += '<div class="bq-sorte" style="--h:' + s.teinte + 'deg"><img class="bq-sorte-oeuf" src="boutique/oeuf-jeux.webp" alt=""><b>' + s.nom + '</b><small>' + s.texte + '</small>' +
+        '<div class="bq-sorte-ap">' + (apercu.length ? apercu.map((id) => SkinsPool.html(SkinsPool.emoji(id), 30)).join('') : '<span>❓❓❓</span>') + '</div>' +
+        '<small>🏆 <b>' + a + ' / ' + ids.length + '</b></small>' +
+        (a >= ids.length ? '<button class="cl-go" disabled>✅ Complet !</button>' : '<button class="cl-go" data-sorte="' + s.id + '">Ouvrir : ' + cout(PRIX_OEUF) + ' ⭐</button>') + '</div>';
+    }
+    h += '</div><div style="margin:4px 0 12px">' + chances + '</div>';
+    h += '<div class="bq-oeuf jeux"><div class="bq-oeuf-ic"><img src="boutique/oeuf-perso.webp" alt="" style="width:64px;height:64px;object-fit:contain"></div><div style="flex:1"><b>Œuf des jeux vidéo</b><br><small>Les vaisseaux, serpents, paniers et armes des jeux ne s\'achètent pas : on les trouve <b>seulement dans cet œuf</b> !</small><br><small>🏆 Ta collection : <b>' + jeuxTous.filter((id) => etat.achetes.includes(id)).length + ' / ' + jeuxTous.length + '</b></small>' + chances + '</div>' +
       '<button class="cl-go blue" id="bqOeufJeux">Ouvrir : ' + cout(PRIX_OEUF_JEUX) + ' ⭐</button></div>';
     if (resultat) {
       const r = resultat.rarete;
@@ -164,8 +168,8 @@
     put('skinsEtat', etat); syncServeur(true);
     animOeuf(sorti, sorti.cat !== 'avatar', () => { dessiner(); const s = B().querySelector('.bq-sorti'); if (s) s.scrollIntoView({ block: 'center' }); });
   }
-  function ouvrirOeuf() {
-    const sorti = SkinsPool.oeuf(etat.achetes);
+  function ouvrirOeuf(sorte) {
+    const sorti = SkinsPool.oeuf(etat.achetes, null, sorte);
     if (!sorti) return dessiner('✅ Tu as déjà tous les personnages de l\'œuf ! Bravo !');
     if (!(P() && P().spendStars(cout(PRIX_OEUF)))) return dessiner('❌ Il te faut ' + cout(PRIX_OEUF) + ' ⭐ pour ouvrir un œuf. Fais une leçon pour en gagner !');
     apresOeuf({ ...sorti, cat: 'avatar' });
@@ -192,6 +196,8 @@
 
   const css = document.createElement('style');
   css.textContent = '#coursLangues .bq{position:relative}#coursLangues .bq-rar{position:absolute;top:-8px;left:50%;transform:translateX(-50%);color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2);text-transform:uppercase;letter-spacing:.3px}' +
+    '#coursLangues .bq-sortes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#coursLangues .bq-sorte{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:18px;border:3px solid hsl(calc(var(--h) + 300) 80% 70%);background:linear-gradient(180deg,hsl(calc(var(--h) + 300) 90% 96%),#fff)}#coursLangues .bq-sorte small{font-size:12px;color:#555}#coursLangues .bq-sorte .cl-go{margin-top:auto;width:100%;padding:8px}' +
+    '#coursLangues .bq-sorte-oeuf{width:70px;height:70px;object-fit:contain;filter:hue-rotate(var(--h));transition:transform .2s}#coursLangues .bq-sorte:hover .bq-sorte-oeuf{transform:rotate(-8deg) scale(1.08)}#coursLangues .bq-sorte-ap{display:flex;gap:2px;min-height:30px;align-items:center}' +
     '#coursLangues .bq-oeuf{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0;padding:12px;border-radius:18px;border:3px solid #ffc800;background:linear-gradient(135deg,#fff8dc,#ffe9a8)}#coursLangues .bq-oeuf>div[style]{min-width:200px}#coursLangues .bq-oeuf .cl-go{flex:none;width:auto;margin:0;padding:12px 18px;white-space:nowrap}#coursLangues .bq-oeuf-ic{font-size:54px;animation:bqBouge 1.6s ease-in-out infinite}@keyframes bqBouge{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}' +
     '#coursLangues .bq-sorti{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:12px;border-radius:18px;border:4px solid;background:#fff;animation:bqSort .6s ease-out}#coursLangues .bq-sorti-img{animation:bqTourne .8s ease-out}@keyframes bqSort{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}@keyframes bqTourne{from{transform:rotate(-200deg) scale(.3)}to{transform:none}}' +
     '#coursLangues .bq-oeuf.jeux{border-color:#1cb0f6;background:linear-gradient(135deg,#e8f7ff,#c9ecff)}' +

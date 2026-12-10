@@ -31,10 +31,12 @@
   function rang(id) { id = String(id || ''); if (/^ad-/.test(id)) return 0; return /^(pe|no)-/.test(id) ? rangDe(id) : -1; }
   function rarete(id) { const k = rang(id); return k < 0 ? null : RARETES[k]; }
   // Les personnages de l'oeuf : tous les legendaires, presque la moitie des epiques et 1 sur 5 des autres. On ne peut PAS les acheter.
-  const dansOeuf = (i) => { const rg = rangDe('pe-' + i); return rg === 0 || hasard('oeuf-' + i)() < (rg === 1 ? 0.45 : 0.2); };
-  // les "toujours la" restent les memes qu'avant l'arrivee des nouveaux amis
   const ANCIENS = 100;
-  const POOL_OEUF = [...POOL.keys()].filter(dansOeuf);
+  // les nouveaux amis (a partir du 101e) sont TOUS dans l'oeuf des amis
+  const dansOeuf = (i) => { if (i >= ANCIENS) return true; const rg = rangDe('pe-' + i); return rg === 0 || hasard('oeuf-' + i)() < (rg === 1 ? 0.45 : 0.2); };
+  // les "toujours la" restent les memes qu'avant l'arrivee des nouveaux amis
+  const POOL_OEUF = [...POOL.keys()].filter((i) => i < ANCIENS && dansOeuf(i));
+  const POOL_AMIS = [...POOL.keys()].filter((i) => i >= ANCIENS);
   const trier = (items) => items.slice().sort((a, b) => rang(a[0]) - rang(b[0]));
   const avecPrix = (id, img) => [id, img, rarete(id).prix];
   function tirer(graine, n, sauf, filtre, max) {
@@ -75,19 +77,33 @@
   }
   const tous = () => [...POOL.map((v, i) => ['pe-' + i, v]), ...NOEL.map((v, i) => ['no-' + (i + 1), v])];
   // L'oeuf surprise : un personnage au hasard, plus il est rare, moins on a de chances de l'avoir
-  function oeuf(dejaAchetes, alea) {
+  // Les sortes d'oeufs : chaque oeuf contient une famille de personnages (on choisit lequel ouvrir)
+  const plage = (de, a) => () => [...POOL.keys()].filter((i) => i >= de && i < a).map((i) => 'pe-' + i);
+  const SORTES = [
+    { id: 'amis', nom: 'Œuf des amis', texte: 'Chien, renard, panda, licorne, pirate, fée, ninja…', teinte: 0, ids: plage(100, POOL.length) },
+    { id: 'animaux', nom: 'Œuf des animaux', texte: 'Des animaux rigolos de partout dans le monde', teinte: 90, ids: plage(25, 50) },
+    { id: 'metiers', nom: 'Œuf des métiers', texte: 'Pompier, docteur, astronaute, cuisinier…', teinte: 180, ids: plage(0, 25) },
+    { id: 'magie', nom: 'Œuf de la magie', texte: 'Sorciers, fées, dragons et créatures magiques', teinte: 260, ids: plage(50, 75) },
+    { id: 'sports', nom: 'Œuf des sports', texte: 'Foot, basket, natation, ski…', teinte: 320, ids: plage(75, 100) },
+    { id: 'noel', nom: 'Œuf de Noël', texte: 'Seulement en décembre : lutins, rennes, bonshommes de neige…', teinte: 140, noel: true, ids: () => NOEL.map((x, k) => 'no-' + (k + 1)) },
+  ];
+  // l'oeuf de Noel n'existe qu'en decembre
+  const sortes = (date) => SORTES.filter((s) => !s.noel || (date || new Date()).getMonth() === 11);
+  function oeuf(dejaAchetes, alea, sorte) {
+    const S = SORTES.find((x) => x.id === sorte) || SORTES[0];
+    const liste = S.ids();
     const r = alea || Math.random; const deja = new Set(dejaAchetes || []);
     const x = r(); let s = 0, k0 = RARETES.length - 1;
     for (let k = 0; k < RARETES.length; k++) { s += RARETES[k].chance; if (x < s) { k0 = k; break; } }
     // si on a deja tous ceux de cette rarete, on prend la rarete d'en dessous (puis au-dessus)
     const ordre = [k0, ...[...RARETES.keys()].filter((k) => k > k0), ...[...RARETES.keys()].filter((k) => k < k0).reverse()];
     for (const k of ordre) {
-      const libres = POOL_OEUF.filter((i) => rangDe('pe-' + i) === k && !deja.has('pe-' + i));
-      if (libres.length) { const i = libres[Math.floor(r() * libres.length)]; return { id: 'pe-' + i, img: POOL[i], rarete: RARETES[k] }; }
+      const libres = liste.filter((id) => rangDe(id) === k && !deja.has(id));
+      if (libres.length) { const id = libres[Math.floor(r() * libres.length)]; return { id, img: emoji(id), rarete: RARETES[k] }; }
     }
     return null;
   }
-  const api = { POOL, NOEL, POOL_OEUF, RARETES, vitrine, vitrineNoel, emoji, tous, rarete, trier, oeuf };
+  const api = { POOL, NOEL, POOL_OEUF, POOL_AMIS, SORTES, sortes, RARETES, vitrine, vitrineNoel, emoji, tous, rarete, trier, oeuf };
   // Affiche un skin : une image si c'est un dessin, sinon l'emoji
   api.html = (v, taille) => (/\.(webp|png)$/.test(v || '') ? '<img src="' + v + '" alt="" width="' + (taille || 48) + '" height="' + (taille || 48) + '" style="object-fit:contain;vertical-align:middle;border-radius:10px">' : String(v || ''));
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
