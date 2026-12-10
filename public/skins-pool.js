@@ -14,8 +14,24 @@
     for (const c of String(graine)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
     return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  function tirer(graine, n, sauf) {
-    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !sauf.includes(i));
+  // La rarete de chaque personnage (toujours la meme pour un personnage) : du plus rare au moins rare
+  const RARETES = [
+    { id: 'leg', nom: 'Légendaire', couleur: '#ff9600', prix: 300, chance: 0.05 },
+    { id: 'epi', nom: 'Épique', couleur: '#a560ff', prix: 180, chance: 0.15 },
+    { id: 'rar', nom: 'Rare', couleur: '#1cb0f6', prix: 120, chance: 0.3 },
+    { id: 'com', nom: 'Commun', couleur: '#58cc02', prix: 60, chance: 0.5 },
+  ];
+  function rangDe(id) {
+    const x = hasard('rarete-' + id)(); let s = 0;
+    for (let k = 0; k < RARETES.length; k++) { s += RARETES[k].chance; if (x < s) return k; }
+    return RARETES.length - 1;
+  }
+  function rang(id) { id = String(id || ''); if (/^ad-/.test(id)) return 0; return /^(pe|no)-/.test(id) ? rangDe(id) : -1; }
+  function rarete(id) { const k = rang(id); return k < 0 ? null : RARETES[k]; }
+  const trier = (items) => items.slice().sort((a, b) => rang(a[0]) - rang(b[0]));
+  const avecPrix = (id, img) => [id, img, rarete(id).prix];
+  function tirer(graine, n, sauf, filtre) {
+    const r = hasard(graine); const idx = [...POOL.keys()].filter((i) => !sauf.includes(i) && (!filtre || filtre(rangDe('pe-' + i))));
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     return idx.slice(0, n);
   }
@@ -24,8 +40,13 @@
     const mois = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     const jour = mois + '-' + String(d.getDate()).padStart(2, '0');
     const duMois = tirer('mois' + mois, 6, []);
-    const duJour = tirer('jour' + jour, 2, duMois);
-    return { mois: duMois.map((i) => ['pe-' + i, POOL[i], 80]), jour: duJour.map((i) => ['pe-' + i, POOL[i], 120]) };
+    // ceux du jour sont toujours rares : epiques ou legendaires
+    const duJour = tirer('jour' + jour, 2, duMois, (k) => k <= 1);
+    // toujours la : 8 personnages rares ou communs qui ne partent jamais
+    const tjRares = tirer('toujours-rares', 3, [...duMois, ...duJour], (k) => k === 2);
+    const toujours = [...tjRares, ...tirer('toujours-communs', 5, [...duMois, ...duJour], (k) => k === 3)];
+    const liste = (ids) => trier(ids.map((i) => avecPrix('pe-' + i, POOL[i])));
+    return { mois: liste(duMois), jour: liste(duJour), toujours: liste(toujours) };
   }
   function emoji(id) {
     id = String(id || '');
@@ -41,10 +62,23 @@
     const r = hasard('noel' + d.getFullYear() + '-' + d.getDate());
     const idx = [...NOEL.keys()];
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-    return idx.slice(0, 10).map((i) => ['no-' + (i + 1), NOEL[i], 100]);
+    return trier(idx.slice(0, 10).map((i) => avecPrix('no-' + (i + 1), NOEL[i])));
   }
   const tous = () => [...POOL.map((v, i) => ['pe-' + i, v]), ...NOEL.map((v, i) => ['no-' + (i + 1), v])];
-  const api = { POOL, NOEL, vitrine, vitrineNoel, emoji, tous };
+  // L'oeuf surprise : un personnage au hasard, plus il est rare, moins on a de chances de l'avoir
+  function oeuf(dejaAchetes, alea) {
+    const r = alea || Math.random; const deja = new Set(dejaAchetes || []);
+    const x = r(); let s = 0, k0 = RARETES.length - 1;
+    for (let k = 0; k < RARETES.length; k++) { s += RARETES[k].chance; if (x < s) { k0 = k; break; } }
+    // si on a deja tous ceux de cette rarete, on prend la rarete d'en dessous (puis au-dessus)
+    const ordre = [k0, ...[...RARETES.keys()].filter((k) => k > k0), ...[...RARETES.keys()].filter((k) => k < k0).reverse()];
+    for (const k of ordre) {
+      const libres = [...POOL.keys()].filter((i) => rangDe('pe-' + i) === k && !deja.has('pe-' + i));
+      if (libres.length) { const i = libres[Math.floor(r() * libres.length)]; return { id: 'pe-' + i, img: POOL[i], rarete: RARETES[k] }; }
+    }
+    return null;
+  }
+  const api = { POOL, NOEL, RARETES, vitrine, vitrineNoel, emoji, tous, rarete, trier, oeuf };
   // Affiche un skin : une image si c'est un dessin, sinon l'emoji
   api.html = (v, taille) => (/\.(webp|png)$/.test(v || '') ? '<img src="' + v + '" alt="" width="' + (taille || 48) + '" height="' + (taille || 48) + '" style="object-fit:contain;vertical-align:middle;border-radius:10px">' : String(v || ''));
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
