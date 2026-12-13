@@ -2053,6 +2053,7 @@ function iconeMatiere(topic, taille) {
   if (topic.icon === '⚡' && !/physi/i.test(topic.label)) n = 0; // la mythologie garde son eclair
   if (topic.icon === '✍️' && /orth|spell/i.test(topic.label)) n = 28; // orthographe : le crayon avec la coche
   if (topic.icon === '🏛️' && !/latin/i.test(topic.label)) n = 8; // education civique : la balance
+  if (/^(échecs|echecs|chess)$/i.test(topic.label)) return '<img src="echecs/piece-5.webp" alt="" width="' + taille + '" height="' + taille + '" style="object-fit:contain;vertical-align:middle">'; // les echecs : le cavalier
   return n ? '<img src="matieres/ma-' + n + '.webp" alt="' + topic.icon + '" width="' + taille + '" height="' + taille + '" style="object-fit:contain;vertical-align:middle">' : topic.icon;
 }
 

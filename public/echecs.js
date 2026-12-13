@@ -230,4 +230,14 @@
     b.onclick = ouvrir;
     apres.parentNode.insertBefore(b, apres.nextSibling);
   }
+  // seulementEchecs : les echecs sont une matiere ; la tuile n'apparait que quand on a choisi la matiere Echecs (et elle passe en premier)
+  const lbl = document.getElementById('subjectLabel');
+  function montrer() {
+    const b = document.getElementById('openEchecsBtn'); if (!b) return;
+    const oui = /échecs|echecs|chess/i.test(lbl ? lbl.textContent : '');
+    b.style.display = oui ? '' : 'none';
+    if (oui && b.parentNode.firstElementChild !== b) b.parentNode.insertBefore(b, b.parentNode.firstElementChild);
+  }
+  montrer();
+  if (lbl) new MutationObserver(montrer).observe(lbl, { childList: true, characterData: true, subtree: true });
 })();
