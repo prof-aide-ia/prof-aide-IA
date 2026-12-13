@@ -3520,6 +3520,10 @@ const GAMES = [
   { key: 'stars', icon: '⭐', title: 'Attrape les Étoiles', desc: "Attrape un maximum d'étoiles en 30 secondes !", controls: '← →', gradient: 'linear-gradient(135deg, #7c5cff, #4b3fd6)' },
   { key: 'space', icon: '🚀', title: "Esquive l'Espace", desc: 'Pilote ton vaisseau, esquive les météorites et tire avec Espace !', controls: '← ↑ → ↓ · Espace', gradient: 'linear-gradient(135deg, #232946, #121629)' },
   { key: 'snake', icon: '🐍', title: 'Serpent Gourmand', desc: 'Guide le serpent pour manger des pommes sans te mordre !', controls: '← ↑ → ↓', gradient: 'linear-gradient(135deg, #1fa87a, #0d7a55)' },
+  { key: 'saut', icon: '🦘', title: 'Saute les Obstacles', desc: 'Saute au-dessus des cactus et des rochers, et attrape les pièces !', controls: 'Espace ou ↑', gradient: 'linear-gradient(135deg, #3fb5ff, #1e88e5)' },
+  { key: 'brique', icon: '🧱', title: 'Casse-Briques', desc: 'Renvoie la balle avec ta raquette et casse toutes les briques !', controls: '← →', gradient: 'linear-gradient(135deg, #a66cff, #5b2bd6)' },
+  { key: 'plongee', icon: '🐠', title: 'Plongée', desc: 'Ramasse les coquillages et les diamants, et évite les requins !', controls: '↑ ↓', gradient: 'linear-gradient(135deg, #2fb7e8, #0b4f8a)' },
+  { key: 'calcul', icon: '🧮', title: 'Calcul Éclair', desc: 'Attrape la bonne réponse au calcul avec ton panier !', controls: '← →', gradient: 'linear-gradient(135deg, #2e8b57, #1f4d3a)' },
   { key: 'balloons', icon: '🎈', title: 'Tir aux Ballons', desc: 'Vise avec la souris et tire (clic ou Espace) pour éclater les ballons !', controls: '🖱️ · Espace', gradient: 'linear-gradient(135deg, #ff5c9c, #e0245e)' },
 ];
 
@@ -3696,12 +3700,20 @@ function initGame(key) {
   else if (key === 'space') initSpaceGame();
   else if (key === 'snake') initSnakeGame();
   else if (key === 'balloons') initBalloonGame();
+  else if (key === 'saut') initSautGame();
+  else if (key === 'brique') initBriqueGame();
+  else if (key === 'plongee') initPlongeeGame();
+  else if (key === 'calcul') initCalculGame();
 }
 function updateGame(key) {
   if (key === 'stars') updateStarGame();
   else if (key === 'space') updateSpaceGame();
   else if (key === 'snake') updateSnakeGame();
   else if (key === 'balloons') updateBalloonGame();
+  else if (key === 'saut') updateSautGame();
+  else if (key === 'brique') updateBriqueGame();
+  else if (key === 'plongee') updatePlongeeGame();
+  else if (key === 'calcul') updateCalculGame();
 }
 // Skin choisi dans la boutique (sinon l'apparence normale)
 function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; return v || d; }
@@ -3735,6 +3747,217 @@ function drawGame(key) {
   else if (key === 'space') drawSpaceGame();
   else if (key === 'snake') drawSnakeGame();
   else if (key === 'balloons') drawBalloonGame();
+  else if (key === 'saut') drawSautGame();
+  else if (key === 'brique') drawBriqueGame();
+  else if (key === 'plongee') drawPlongeeGame();
+  else if (key === 'calcul') drawCalculGame();
+}
+
+// ===================== Les nouveaux jeux =====================
+const EMO = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function jeuEmoji(e, x, y, taille, miroir) {
+  gameCtx.save(); gameCtx.translate(x, y); if (miroir) gameCtx.scale(-1, 1);
+  gameCtx.globalAlpha = 1; gameCtx.fillStyle = '#000'; gameCtx.font = taille + 'px ' + EMO; gameCtx.textAlign = 'center'; gameCtx.textBaseline = 'middle';
+  gameCtx.fillText(e, 0, 0); gameCtx.restore();
+}
+const toucheSaut = () => gameKeysPressed.has(' ') || gameKeysPressed.has('ArrowUp');
+// petit texte qui monte quand on gagne / perd des points
+let jeuBulles = [];
+function jeuPlus(txt, x, y, couleur) { jeuBulles.push({ txt, x, y, c: couleur || '#ffe14d', t: 40 }); }
+function jeuDessineBulles() {
+  jeuBulles = jeuBulles.filter((b) => b.t-- > 0);
+  for (const b of jeuBulles) { gameCtx.globalAlpha = Math.min(1, b.t / 20); gameCtx.fillStyle = b.c; gameCtx.font = 'bold 22px sans-serif'; gameCtx.textAlign = 'center'; gameCtx.fillText(b.txt, b.x, b.y - (40 - b.t)); }
+  gameCtx.globalAlpha = 1;
+}
+function perdre(n, x, y) { gameScore = Math.max(0, gameScore - n); jeuPlus('-' + n, x, y, '#ff6b6b'); }
+function gagner(n, x, y) { gameScore += n; jeuPlus('+' + n, x, y); }
+
+// --- Jeu 5 : Saute les Obstacles (le kangourou court, Espace ou fleche du haut pour sauter) ---
+let sautGame = null;
+function initSautGame() { jeuBulles = []; sautGame = { y: 0, vy: 0, obst: [], pieces: [], nuages: [], inv: 0, prochain: 70, sol: gameCanvas.height - 70 }; }
+function updateSautGame() {
+  const G = sautGame, W = gameCanvas.width; G.sol = gameCanvas.height - 70;
+  const vit = 6 + Math.min(6, gameFrame / 500);
+  if (toucheSaut() && G.y === 0) G.vy = 15.5;
+  G.vy -= 0.8; G.y = Math.max(0, G.y + G.vy); if (G.y === 0) G.vy = 0;
+  if (G.inv > 0) G.inv--;
+  if (--G.prochain <= 0) {
+    G.obst.push({ x: W + 30, e: ['🌵', '🪨', '🔥', '🌵'][Math.floor(Math.random() * 4)], vu: false });
+    G.prochain = Math.round((55 + Math.random() * 70) * 6 / vit);
+  }
+  if (gameFrame % 75 === 0) G.pieces.push({ x: W + 30, h: 60 + Math.random() * 110 });
+  if (gameFrame % 120 === 0) G.nuages.push({ x: W + 60, y: 30 + Math.random() * 90 });
+  const px = 110, py = G.sol - 28 - G.y;
+  G.obst = G.obst.filter((o) => {
+    o.x -= vit;
+    if (!o.vu && o.x < px - 30) { o.vu = true; gagner(1, px, py - 40); }
+    if (G.inv === 0 && Math.abs(o.x - px) < 30 && G.y < 34) { perdre(3, px, py - 40); G.inv = 60; }
+    return o.x > -40;
+  });
+  G.pieces = G.pieces.filter((p) => { p.x -= vit; if (Math.abs(p.x - px) < 32 && Math.abs((G.sol - p.h) - py) < 36) { gagner(2, p.x, G.sol - p.h); return false; } return p.x > -40; });
+  G.nuages = G.nuages.filter((n) => (n.x -= vit * 0.3) > -100);
+}
+function drawSautGame() {
+  const G = sautGame, W = gameCanvas.width, H = gameCanvas.height;
+  const ciel = gameCtx.createLinearGradient(0, 0, 0, H); ciel.addColorStop(0, '#6ec6ff'); ciel.addColorStop(1, '#d8f1ff');
+  gameCtx.fillStyle = ciel; gameCtx.fillRect(0, 0, W, H);
+  jeuEmoji('☀️', W - 70, 60, 56);
+  for (const n of G.nuages) jeuEmoji('☁️', n.x, n.y, 60);
+  // collines qui defilent doucement
+  gameCtx.fillStyle = '#8fd16a';
+  for (let i = -1; i < W / 260 + 2; i++) { const x = i * 260 - (gameFrame * 1.5) % 260; gameCtx.beginPath(); gameCtx.arc(x, G.sol + 30, 150, Math.PI, 0); gameCtx.fill(); }
+  gameCtx.fillStyle = '#6dbb43'; gameCtx.fillRect(0, G.sol, W, 14);
+  gameCtx.fillStyle = '#a0703c'; gameCtx.fillRect(0, G.sol + 14, W, H - G.sol);
+  for (const p of G.pieces) jeuEmoji('🪙', p.x, G.sol - p.h, 34);
+  for (const o of G.obst) jeuEmoji(o.e, o.x, G.sol - 22, 44);
+  if (!(G.inv > 0 && gameFrame % 8 < 4)) jeuEmoji('🦘', 110, G.sol - 28 - G.y, 58, true);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 6 : Casse-Briques (fleches gauche/droite) ---
+let briqueGame = null;
+function nouvellesBriques(B) {
+  const W = gameCanvas.width; const cols = Math.max(6, Math.min(12, Math.floor(W / 80))); const bw = (W - 40) / cols;
+  const C = ['#ff5c7c', '#ff9f43', '#ffd93d', '#6bcB77', '#4d96ff', '#a66cff'];
+  B.briques = [];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < cols; c++) B.briques.push({ x: 20 + c * bw, y: 50 + r * 28, w: bw - 6, h: 22, c: C[(r + B.niveau) % C.length] });
+}
+function initBriqueGame() {
+  jeuBulles = [];
+  briqueGame = { px: gameCanvas.width / 2, pw: 120, bx: 0, by: 0, vx: 0, vy: 0, colle: 30, niveau: 0, vit: 7 };
+  nouvellesBriques(briqueGame);
+}
+function updateBriqueGame() {
+  const B = briqueGame, W = gameCanvas.width, H = gameCanvas.height, py = H - 40;
+  if (gameKeysPressed.has('ArrowLeft')) B.px -= 10;
+  if (gameKeysPressed.has('ArrowRight')) B.px += 10;
+  B.px = Math.max(B.pw / 2, Math.min(W - B.pw / 2, B.px));
+  if (B.colle > 0) {
+    B.bx = B.px; B.by = py - 14;
+    if (--B.colle === 0 || gameKeysPressed.has(' ') || gameKeysPressed.has('ArrowUp')) { B.colle = 0; const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.8; B.vx = Math.cos(a) * B.vit; B.vy = Math.sin(a) * B.vit; }
+    return;
+  }
+  B.bx += B.vx; B.by += B.vy;
+  if (B.bx < 9 || B.bx > W - 9) { B.vx = -B.vx; B.bx = Math.max(9, Math.min(W - 9, B.bx)); }
+  if (B.by < 9) { B.vy = Math.abs(B.vy); }
+  if (B.vy > 0 && B.by > py - 10 && B.by < py + 8 && Math.abs(B.bx - B.px) < B.pw / 2 + 8) {
+    const k = (B.bx - B.px) / (B.pw / 2); const a = -Math.PI / 2 + k * 1.05;
+    B.vx = Math.cos(a) * B.vit; B.vy = Math.sin(a) * B.vit;
+  }
+  for (let i = 0; i < B.briques.length; i++) {
+    const b = B.briques[i];
+    if (B.bx > b.x - 8 && B.bx < b.x + b.w + 8 && B.by > b.y - 8 && B.by < b.y + b.h + 8) {
+      B.briques.splice(i, 1); gagner(1, b.x + b.w / 2, b.y);
+      if (B.bx > b.x && B.bx < b.x + b.w) B.vy = -B.vy; else B.vx = -B.vx;
+      break;
+    }
+  }
+  if (!B.briques.length) { B.niveau++; B.vit *= 1.12; gagner(5, W / 2, H / 2); nouvellesBriques(B); B.colle = 40; }
+  if (B.by > H + 10) { perdre(2, B.px, py - 30); B.colle = 40; }
+}
+function drawBriqueGame() {
+  const B = briqueGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#1d1446'); f.addColorStop(1, '#3b2a8a');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  for (const b of B.briques) {
+    gameCtx.fillStyle = b.c; gameCtx.beginPath(); gameCtx.roundRect(b.x, b.y, b.w, b.h, 6); gameCtx.fill();
+    gameCtx.fillStyle = 'rgba(255,255,255,.35)'; gameCtx.fillRect(b.x + 4, b.y + 3, b.w - 8, 5);
+  }
+  gameCtx.fillStyle = '#ffd54a'; gameCtx.beginPath(); gameCtx.roundRect(B.px - B.pw / 2, H - 40, B.pw, 14, 7); gameCtx.fill();
+  gameCtx.fillStyle = '#fff'; gameCtx.shadowColor = '#9fd8ff'; gameCtx.shadowBlur = 14;
+  gameCtx.beginPath(); gameCtx.arc(B.bx, B.by, 9, 0, Math.PI * 2); gameCtx.fill(); gameCtx.shadowBlur = 0;
+  if (B.colle > 0) { gameCtx.fillStyle = 'rgba(255,255,255,.8)'; gameCtx.font = 'bold 18px sans-serif'; gameCtx.textAlign = 'center'; gameCtx.fillText('Niveau ' + (B.niveau + 1), W / 2, H / 2 + 40); }
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 7 : Plongee (fleches haut/bas : ramasse les coquillages, evite les requins) ---
+let plongeeGame = null;
+function initPlongeeGame() { jeuBulles = []; plongeeGame = { y: gameCanvas.height / 2, choses: [], bulles: [], inv: 0 }; }
+function updatePlongeeGame() {
+  const P = plongeeGame, W = gameCanvas.width, H = gameCanvas.height;
+  if (gameKeysPressed.has('ArrowUp')) P.y -= 6;
+  if (gameKeysPressed.has('ArrowDown')) P.y += 6;
+  P.y = Math.max(40, Math.min(H - 50, P.y));
+  if (P.inv > 0) P.inv--;
+  const vit = 4 + Math.min(5, gameFrame / 700);
+  if (gameFrame % 32 === 0) {
+    const r = Math.random();
+    P.choses.push({ x: W + 30, y: 40 + Math.random() * (H - 100), e: r < 0.08 ? '💎' : r < 0.6 ? '🐚' : r < 0.82 ? '🦈' : '🐡', v: vit * (0.8 + Math.random() * 0.5) });
+  }
+  if (gameFrame % 6 === 0) P.bulles.push({ x: Math.random() * W, y: H + 10, r: 2 + Math.random() * 5 });
+  P.bulles = P.bulles.filter((b) => (b.y -= 1.5) > -10);
+  P.choses = P.choses.filter((c) => {
+    c.x -= c.v;
+    if (Math.hypot(c.x - 110, c.y - P.y) < 38) {
+      if (c.e === '💎') { gagner(5, c.x, c.y); return false; }
+      if (c.e === '🐚') { gagner(1, c.x, c.y); return false; }
+      if (P.inv === 0) { perdre(3, 110, P.y - 30); P.inv = 60; }
+    }
+    return c.x > -40;
+  });
+}
+function drawPlongeeGame() {
+  const P = plongeeGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#2fb7e8'); f.addColorStop(1, '#063a6b');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  // rayons de lumiere
+  gameCtx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i < 4; i++) { const x = ((i * 300 + gameFrame * 0.4) % (W + 300)) - 150; gameCtx.beginPath(); gameCtx.moveTo(x, 0); gameCtx.lineTo(x + 80, 0); gameCtx.lineTo(x + 220, H); gameCtx.lineTo(x + 120, H); gameCtx.fill(); }
+  gameCtx.strokeStyle = 'rgba(255,255,255,.5)'; gameCtx.lineWidth = 1.5;
+  for (const b of P.bulles) { gameCtx.beginPath(); gameCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2); gameCtx.stroke(); }
+  // algues au fond
+  gameCtx.strokeStyle = '#2ecc71'; gameCtx.lineWidth = 6; gameCtx.lineCap = 'round';
+  for (let x = 30; x < W; x += 70) { gameCtx.beginPath(); gameCtx.moveTo(x, H); for (let k = 1; k <= 4; k++) gameCtx.lineTo(x + Math.sin(gameFrame / 20 + x + k) * 10, H - k * 18); gameCtx.stroke(); }
+  for (const c of P.choses) jeuEmoji(c.e, c.x, c.y, c.e === '🦈' ? 54 : 40, c.e === '🦈' || c.e === '🐡' ? false : false);
+  if (!(P.inv > 0 && gameFrame % 8 < 4)) jeuEmoji('🐠', 110, P.y, 52, true);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 8 : Calcul Eclair (attrape la bonne reponse au calcul avec le panier) ---
+let calculGame = null;
+function nouveauCalcul(C) {
+  const t = Math.random(); let a, b, op, rep;
+  if (t < 0.45) { a = 2 + Math.floor(Math.random() * 9); b = 2 + Math.floor(Math.random() * 9); op = '×'; rep = a * b; }
+  else if (t < 0.75) { a = 5 + Math.floor(Math.random() * 45); b = 5 + Math.floor(Math.random() * 45); op = '+'; rep = a + b; }
+  else { a = 20 + Math.floor(Math.random() * 60); b = 2 + Math.floor(Math.random() * (a - 5)); op = '−'; rep = a - b; }
+  C.question = a + ' ' + op + ' ' + b + ' = ?'; C.rep = rep; C.depuis = 0;
+}
+function initCalculGame() { jeuBulles = []; calculGame = { px: gameCanvas.width / 2, nombres: [], flash: 0, flashC: '' }; nouveauCalcul(calculGame); }
+function updateCalculGame() {
+  const C = calculGame, W = gameCanvas.width, H = gameCanvas.height;
+  if (gameKeysPressed.has('ArrowLeft')) C.px -= 9;
+  if (gameKeysPressed.has('ArrowRight')) C.px += 9;
+  C.px = Math.max(50, Math.min(W - 50, C.px));
+  if (C.flash > 0) C.flash--;
+  if (gameFrame % 55 === 0) {
+    C.depuis++;
+    const bon = !C.nombres.some((n) => n.v === C.rep) && (C.depuis >= 2 || Math.random() < 0.35); if (bon) C.depuis = 0;
+    let v = C.rep; if (!bon) { do { v = Math.max(0, C.rep + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 10))); } while (v === C.rep); }
+    C.nombres.push({ x: 50 + Math.random() * (W - 100), y: 110, v, vit: 1.8 + Math.random() * 1.2 + Math.min(1.5, gameFrame / 1500) });
+  }
+  C.nombres = C.nombres.filter((n) => {
+    n.y += n.vit;
+    if (n.y > H - 75 && n.y < H - 30 && Math.abs(n.x - C.px) < 55) {
+      if (n.v === C.rep) { gagner(3, n.x, n.y); C.flash = 20; C.flashC = 'rgba(88,204,2,.35)'; nouveauCalcul(C); C.nombres = []; return false; }
+      perdre(1, n.x, n.y); C.flash = 20; C.flashC = 'rgba(255,75,75,.35)'; return false;
+    }
+    return n.y < H + 30;
+  });
+}
+function drawCalculGame() {
+  const C = calculGame, W = gameCanvas.width, H = gameCanvas.height;
+  gameCtx.fillStyle = '#1f4d3a'; gameCtx.fillRect(0, 0, W, H);
+  gameCtx.strokeStyle = '#8b5a2b'; gameCtx.lineWidth = 14; gameCtx.strokeRect(7, 7, W - 14, H - 14);
+  if (C.flash > 0) { gameCtx.fillStyle = C.flashC; gameCtx.fillRect(0, 0, W, H); }
+  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 44px "Comic Sans MS", "Segoe Print", sans-serif'; gameCtx.textAlign = 'center'; gameCtx.textBaseline = 'middle';
+  gameCtx.fillText(C.question, W / 2, 60);
+  for (const n of C.nombres) {
+    gameCtx.fillStyle = '#ffe14d'; gameCtx.beginPath(); gameCtx.arc(n.x, n.y, 28, 0, Math.PI * 2); gameCtx.fill();
+    gameCtx.fillStyle = '#3b2a00'; gameCtx.font = 'bold 24px sans-serif'; gameCtx.fillText(n.v, n.x, n.y + 1);
+  }
+  if (!jeuDessin(6, C.px, H - 45, 90)) jeuEmoji('🧺', C.px, H - 45, 60);
+  gameCtx.textBaseline = 'alphabetic';
+  jeuDessineBulles(); gameDrawScore();
 }
 
 function gameDrawScore() {
