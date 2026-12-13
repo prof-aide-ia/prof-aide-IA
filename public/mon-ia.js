@@ -870,7 +870,7 @@
       [/^(ok|okay|oki|d'accord|d accord|dac|dacc|ah ok|ah d'accord|je vois|compris|j'ai compris|j ai compris)$/, () => 'Super ! Tu as une autre question ? Ou dis « interroge-moi » et je vérifie que tu as bien retenu.'],
       [/^(lol|mdr|ptdr|haha|hahaha|hihi|xd)$/, () => '😄 Content de te faire rire ! Allez, on continue : pose-moi une question ou dis « interroge-moi ».'],
       [/^(jsp|je sais pas|je ne sais pas|sais pas|aide moi|aide-moi|aide|help|je suis perdu|je suis perdue)$/, () => 'Pas de souci, je suis là pour ça ! Dis-moi ce que tu dois faire : le titre de ta leçon, ton exercice, ou un mot que tu ne comprends pas.'],
-      [/^(tu es qui|t'es qui|t es qui|qui es tu|qui es-tu|c'est qui toi|tu t'appelles comment|comment tu t'appelles|tu es quoi)$/, () => 'Je suis Toto, la petite IA du prof ! J\'explique les leçons, je donne des indices sans donner la réponse, et je peux t\'interroger. Pose-moi une question !'],
+      [/^(tu es qui|t'es qui|t es qui|qui es tu|qui es-tu|c'est qui toi|tu t'appelles comment|comment tu t'appelles|tu es quoi)$/, () => 'Je suis ton prof, l’IA de Prof Aide IA ! J\'explique les leçons, je donne des indices sans donner la réponse, et je peux t\'interroger. Pose-moi une question !'],
       [/^(je m'ennuie|je m ennuie|j'ai faim|j ai faim|je suis fatigue|je suis fatiguee|je suis fatiguée|j'en ai marre|j en ai marre)$/, () => 'Courage, tu fais du super travail ! Fais une petite pause si tu veux, puis on fait juste 5 minutes : dis « interroge-moi » pour un petit défi.'],
     ];
     if (!q && !(state.offer && /^(ok|okay|oki|d'accord|d accord|dac|dacc)$/.test(court))) for (const [re, rep] of PETITS_MOTS) if (re.test(court)) return { reponse: rep(), tableau: null };

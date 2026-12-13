@@ -26,9 +26,9 @@ const CLAUDE_MODELS = {
   'claude-opus-5-5': 'Claude Opus 5.5 : le plus fort et le plus cher (4 $ / 20 $)',
 };
 const AI_MODES = {
-  'toto+claude': 'Toto + Claude : Toto répond, et demande à Claude quand il ne sait pas',
+  'toto+claude': 'Le prof + Claude : le prof répond, et demande à Claude quand il ne sait pas',
   claude: 'Claude seul : Claude répond à tout',
-  toto: 'Toto seul : Claude ne répond jamais aux élèves',
+  toto: 'Le prof seul : Claude ne répond jamais aux élèves',
 };
 const SETTINGS_KEY = '_reglages';
 const settings = {
@@ -575,7 +575,7 @@ app.post('/api/demande-claude', async (req, res) => {
   const regle = REGLES_TOTO.verifier(q);
   if (regle) return res.json({ notion: { mots: [], texte: regle.reponse }, appris: false });
 
-  const system = `Tu aides "Toto", la petite IA de prof d'un site d'aide aux devoirs. Elle ne connaissait pas la reponse a la question d'un eleve${grade ? ` de ${grade}` : ''} (matiere : ${subject || 'non precisee'}), alors c'est toi qui reponds. Ta reponse sera gardee par Toto pour qu'elle sache repondre toute seule la prochaine fois.
+  const system = `Tu aides "le prof", la petite IA d'un site d'aide aux devoirs. Elle ne connaissait pas la reponse a la question d'un eleve${grade ? ` de ${grade}` : ''} (matiere : ${subject || 'non precisee'}), alors c'est toi qui reponds. Ta reponse sera gardee par Toto pour qu'elle sache repondre toute seule la prochaine fois.
 
 Explique la notion simplement, avec un ton chaleureux de prof (tutoiement, phrases courtes, mots adaptes a son age). Donne un exemple concret de la vie de tous les jours. Si la question est un exercice precis (un calcul, une question de devoir), NE donne PAS le resultat final : explique la methode a la place.
 

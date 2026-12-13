@@ -601,8 +601,8 @@ async function loadAdminStats() {
     `🎬 ${data.videos} vidéo(s) regardée(s) en entier`,
     `💬 ${data.questions} question(s) posée(s) au prof`,
     `📚 Matières les plus travaillées : ${top}`,
-    `🧠 Toto a appris ${data.totoLearned} réponse(s) de Claude`,
-    ...(data.conseils || []).map((c) => `💡 Conseil de Claude à Toto : ${c.conseil}`),
+    `🧠 Le prof a appris ${data.totoLearned} réponse(s) de Claude`,
+    ...(data.conseils || []).map((c) => `💡 Conseil de Claude au prof : ${c.conseil}`),
   ]) {
     const p = document.createElement('p');
     p.className = 'account-text admin-stat';
@@ -622,7 +622,7 @@ async function loadAdminReviewsAndIdeas() {
     item.className = 'admin-review ' + (r.bonne ? 'ok' : 'fixed');
     const lines = [
       [`${r.bonne ? '✅' : '✏️'} ${r.date} · Question : `, r.question],
-      ['🧠 Toto : ', r.reponse || '?'],
+      ['🧠 Le prof : ', r.reponse || '?'],
       [r.bonne ? '👍 Claude : bonne réponse.' : '✏️ Claude a corrigé : ', r.bonne ? '' : (r.correction || '')],
       [r.conseil ? '💡 Conseil : ' : '', r.conseil || ''],
     ];
