@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créateur de personnages (prototype)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #fdf4ff; color: #1f2937; }
+  header { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; padding: 22px 20px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.7rem; }
+  header p { margin: 6px 0 0; opacity: .92; }
+  header a { color: #fff; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .boite { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px #0001; }
+  .ligne { display: flex; gap: 10px; flex-wrap: wrap; }
+  input { flex: 1 1 280px; padding: 12px 14px; font-size: 1.05rem; border: 2px solid #e9d5ff; border-radius: 10px; }
+  button { padding: 12px 18px; font-size: 1rem; border: 0; border-radius: 10px; background: #a21caf; color: #fff; cursor: pointer; font-weight: 600; }
+  button:hover { background: #86198f; }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.leger { background: #fae8ff; color: #86198f; }
+  .idees { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .idees button { background: #f5f3ff; color: #5b21b6; font-weight: 500; padding: 6px 12px; font-size: .9rem; }
+  #attente { display: none; text-align: center; margin: 26px 0; font-size: 1.1rem; }
+  .rond { width: 44px; height: 44px; border: 5px solid #f5d0fe; border-top-color: #a21caf; border-radius: 50%; margin: 0 auto 12px; animation: tourne 1s linear infinite; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  #erreur { display: none; margin-top: 16px; background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 10px; }
+  #resultat { display: none; margin-top: 18px; }
+  .perso { display: grid; grid-template-columns: 340px 1fr; gap: 22px; align-items: center; }
+  @media (max-width: 700px) { .perso { grid-template-columns: 1fr; } }
+  .cadre { background: repeating-conic-gradient(#f3f4f6 0% 25%, #fff 0% 50%) 0 0 / 24px 24px; border-radius: 16px; padding: 10px; }
+  .cadre img { width: 100%; display: block; }
+  #corrige:empty { display: none; }
+  #nom { margin: 0 0 6px; color: #a21caf; font-size: 1.7rem; }
+  .tailles { display: flex; gap: 14px; align-items: flex-end; margin: 14px 0; }
+  .tailles div { text-align: center; font-size: .8rem; color: #6b7280; }
+  .tailles img { display: block; margin: 0 auto 4px; background: #fff; border-radius: 10px; box-shadow: 0 1px 4px #0002; }
+  h2.galerie { margin: 28px 0 10px; color: #86198f; }
+  #galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  #galerie figure { margin: 0; background: #fff; border-radius: 14px; padding: 8px; text-align: center; box-shadow: 0 1px 6px #0001; cursor: pointer; }
+  #galerie img { width: 100%; }
+  #galerie figcaption { font-size: .85rem; font-weight: 600; color: #6b21a8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Créateur de personnages</h1>
+  <p>Rien que pour toi : décris un personnage, l'IA le dessine. · <a href="lecon.html">📚 Leçons + cartes</a></p>
+</header>
+<main>
+  <form class="boite" id="formulaire">
+    <div class="ligne">
+      <input id="idee" placeholder="Ex. : un petit dragon vert qui adore les livres" maxlength="300">
+      <button id="bouton" type="submit">✨ Dessiner</button>
+    </div>
+    <div class="idees">
+      <button type="button">🦉 une chouette prof avec des lunettes</button>
+      <button type="button">🤖 un robot qui adore les maths</button>
+      <button type="button">🐢 une tortue astronaute</button>
+      <button type="button">🦊 un renard avec un sac d'école</button>
+    </div>
+  </form>
+
+  <div id="attente"><div class="rond"></div><span id="message-attente">L'IA prend ses crayons…</span></div>
+  <div id="erreur"></div>
+
+  <div id="resultat" class="boite">
+    <div class="perso">
+      <div class="cadre"><img id="dessin" alt="Personnage dessiné"></div>
+      <div>
+        <h2 id="nom"></h2>
+        <p id="description"></p>
+        <div id="corrige" style="font-size:.9rem;color:#6b21a8;background:#faf5ff;border-radius:10px;padding:2px 12px"></div>
+        <div class="tailles">
+          <div><img id="petit1" width="160" height="160" alt="">taille du site (160 px)</div>
+          <div><img id="petit2" width="64" height="64" alt="">petite icône</div>
+        </div>
+        <form class="ligne" id="form-changer">
+          <input id="changement" placeholder="Change-le : ex. mets-lui un chapeau rouge" maxlength="300">
+          <button type="submit" class="leger">🖌️ Modifier</button>
+        </form>
+        <div class="ligne" style="margin-top:10px">
+          <button type="button" id="png">⬇️ Image PNG</button>
+          <button type="button" class="leger" id="webp">⬇️ WebP 160 px (pour le site)</button>
+          <button type="button" class="leger" id="svg">⬇️ SVG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="galerie">🖼️ Mes personnages</h2>
+  <div id="galerie"></div>
+</main>
+<script src="acces.js"></script>
+<script src="personnages-page.js"></script>
+</body>
+</html>

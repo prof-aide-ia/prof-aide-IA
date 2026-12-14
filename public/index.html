@@ -435,6 +435,12 @@
           <div id="adminPanel" class="admin-panel" style="display:none">
             <button id="adminOpenBtn" class="quiz-result-btn admin-open-btn">🛠️ Espace admin</button>
             <div id="adminContent" style="display:none">
+              <p class="account-brain-title">🎨 Mes outils IA (que pour moi)</p>
+              <div class="outils-ia-btns">
+                <button type="button" class="quiz-result-btn" data-outil="lecon.html">📚 Leçons + cartes mentales</button>
+                <button type="button" class="quiz-result-btn" data-outil="dessinateur.html">✏️ Mon IA dessinatrice + 🌸 Vraie IA</button>
+                <button type="button" class="quiz-result-btn" data-outil="personnages.html">🎨 Créateur de personnages</button>
+              </div>
               <p class="account-brain-title">🤖 Quelle IA répond aux élèves ?</p>
               <select id="adminModeSelect" class="ville-username-input admin-select"></select>
               <p class="account-brain-title">🧠 Version de Claude</p>
@@ -486,6 +492,17 @@
   <!-- Les regles de Toto : ce qu'il a le droit de dire et de faire -->
   <script src="regles-toto.js"></script>
   <script src="mon-ia.js"></script>
+
+  <!-- Outils IA du createur (compte admin seulement) -->
+  <div id="outilsIA" class="outils-ia" style="display:none">
+    <div class="outils-ia-barre">
+      <button type="button" data-outil="lecon.html">📚 Leçons</button>
+      <button type="button" data-outil="dessinateur.html">✏️ Dessinatrice</button>
+      <button type="button" data-outil="personnages.html">🎨 Personnages</button>
+      <button type="button" id="outilsIAFermer" class="outils-ia-fermer">✖ Fermer</button>
+    </div>
+    <iframe id="outilsIAFrame" title="Outils IA"></iframe>
+  </div>
   <script src="app.js"></script>
   <script src="savoir/cours-langues.js"></script>
   <script src="cours-langues-ui.js"></script>

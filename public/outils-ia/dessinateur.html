@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon IA dessinatrice (gratuite)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f0fdf4; color: #1f2937; }
+  header { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #fff; padding: 22px 20px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.7rem; }
+  header p { margin: 6px 0 0; opacity: .95; }
+  header a { color: #fff; }
+  .gratuit { display: inline-block; background: #fff; color: #047857; font-weight: 700; border-radius: 99px; padding: 2px 12px; margin-left: 6px; font-size: .9rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .boite { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px #0001; }
+  .ligne { display: flex; gap: 10px; flex-wrap: wrap; }
+  input { flex: 1 1 280px; padding: 12px 14px; font-size: 1.05rem; border: 2px solid #bbf7d0; border-radius: 10px; }
+  button { padding: 12px 18px; font-size: 1rem; border: 0; border-radius: 10px; background: #059669; color: #fff; cursor: pointer; font-weight: 600; }
+  button:hover { background: #047857; }
+  button.leger { background: #dcfce7; color: #065f46; }
+  button.coeur { background: #ffe4e6; color: #be123c; }
+  .aide { color: #6b7280; font-size: .9rem; margin: 10px 0 0; }
+  .perso { display: grid; grid-template-columns: 320px 1fr; gap: 22px; align-items: center; margin-top: 18px; }
+  @media (max-width: 700px) { .perso { grid-template-columns: 1fr; } }
+  .cadre { background: repeating-conic-gradient(#f3f4f6 0% 25%, #fff 0% 50%) 0 0 / 24px 24px; border-radius: 16px; padding: 8px; }
+  .cadre img, .cadre svg { width: 100%; display: block; }
+  #etape { text-align: center; font-weight: 600; color: #047857; min-height: 1.4em; margin: 8px 0 0; }
+  #nom { margin: 0 0 6px; color: #047857; font-size: 1.7rem; }
+  h2 { color: #065f46; margin: 26px 0 10px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .grille figure { margin: 0; background: #fff; border-radius: 14px; padding: 6px; text-align: center; box-shadow: 0 1px 6px #0001; cursor: pointer; transition: transform .15s; }
+  .grille figure:hover { transform: scale(1.04); }
+  .grille img { width: 100%; display: block; }
+  .grille figcaption { font-size: .85rem; font-weight: 600; color: #065f46; }
+  #appris { font-size: .95rem; color: #374151; }
+  .tag { display: inline-block; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 99px; padding: 2px 10px; margin: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖍️ Mon IA dessinatrice <span class="gratuit">GRATUITE</span></h1>
+  <p>Elle dessine toute seule, sans clé API. Rien que pour toi. · <a href="personnages.html">🎨 Créateur avec Claude</a> · <a href="lecon.html">📚 Leçons</a></p>
+</header>
+<main>
+  <form class="boite" id="formulaire">
+    <div class="ligne">
+      <input id="phrase" placeholder="Ex. : un pingouin bleu avec un bonnet de Noël" maxlength="200">
+      <button type="submit">✏️ Dessiner</button>
+      <button type="button" id="vraie" style="background:#db2777">🌸 Vraie IA (gratuite)</button>
+      <button type="button" class="leger" id="hasard">💡 Phrase au hasard</button>
+      <button type="button" class="leger" id="surprise">🎲 12 surprises</button>
+    </div>
+    <p class="aide">🌸 <b>Vraie IA</b> : Pollinations invente l'image de A à Z sur internet (0 €, environ 30 secondes, petite marque « pollinations.ai »).</p>
+    <p class="aide">✏️ <b>Ton IA</b> connaît : papi, mamie, homme, femme, garçon, fille, enfant · chat, lapin, ours, panda, renard, grenouille, pingouin, robot, lutin, dragon, souris, chien, lion, tigre, éléphant, girafe, singe, licorne, cochon, vache, mouton, poussin, hibou, dinosaure, abeille · et pour un mot inconnu, elle invente une créature · couleurs · bonnet de Noël, diplôme, couronne, cadeau, livre, lunettes, écharpe, nœud.</p>
+  </form>
+
+  <div class="boite perso" id="resultat" style="display:none">
+    <div><div class="cadre" id="dessin"></div><p id="etape"></p></div>
+    <div>
+      <h2 id="nom" style="margin-top:0"></h2>
+      <p id="description"></p>
+      <div class="ligne">
+        <button type="button" class="coeur" id="aime">❤️ J'aime (elle apprend)</button>
+        <button type="button" class="leger" id="autre">🔄 Un autre</button>
+      </div>
+      <div class="ligne" style="margin-top:10px">
+        <button type="button" id="png">⬇️ PNG</button>
+        <button type="button" class="leger" id="webp">⬇️ WebP 160 px (site)</button>
+        <button type="button" class="leger" id="svg">⬇️ SVG</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="titre-surprises" style="display:none">🎲 Surprises</h2>
+  <div class="grille" id="surprises"></div>
+
+  <h2>❤️ Mes préférés</h2>
+  <p id="appris"></p>
+  <div class="grille" id="favoris"></div>
+</main>
+<script src="acces.js"></script>
+<script src="dessinateur.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const img = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  let actuel = null, phraseActuelle = '';
+  let favoris = JSON.parse(localStorage.getItem('dessinateur-favoris') || '[]');
+
+  // ---------- L'animation : elle dessine devant toi ----------
+  let animation = 0;
+  const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function animer(svgTexte) {
+    const moi = ++animation;
+    const cadre = $('dessin');
+    cadre.innerHTML = svgTexte;
+    const svg = cadre.querySelector('svg');
+    const groupe = svg.querySelector('g[filter]');
+    const filtre = groupe.getAttribute('filter');
+    groupe.removeAttribute('filter');
+    const deco = [...svg.children].filter((el) => el !== groupe && el.tagName !== 'defs');
+    deco.forEach((el) => { el.style.opacity = '0'; });
+    const formes = [...groupe.querySelectorAll('path, circle, ellipse, rect, polygon')];
+    const avecTrait = [];
+    formes.forEach((el) => {
+      el.style.fillOpacity = '0';
+      const trait = el.getAttribute('stroke');
+      if (trait && trait !== 'none' && typeof el.getTotalLength === 'function') {
+        const l = el.getTotalLength() + 2;
+        el.style.strokeDasharray = `${l} ${l}`;
+        el.style.strokeDashoffset = l;
+        avecTrait.push(el);
+      } else el.style.opacity = '0';
+    });
+    svg.getBoundingClientRect(); // le navigateur prend en compte le départ
+
+    // 1) Les contours, trait par trait
+    $('etape').textContent = '✏️ Elle dessine les contours…';
+    const pas = 1600 / Math.max(1, avecTrait.length);
+    avecTrait.forEach((el, i) => {
+      el.style.transition = `stroke-dashoffset 450ms ease-out ${Math.round(i * pas)}ms`;
+      el.style.strokeDashoffset = '0';
+    });
+    await attendre(1600 + 450);
+    if (moi !== animation) return;
+
+    // 2) Les couleurs
+    $('etape').textContent = '🎨 Elle met les couleurs…';
+    formes.forEach((el, i) => {
+      el.style.transition = `fill-opacity 500ms ease ${Math.round((i / formes.length) * 500)}ms, opacity 500ms ease ${Math.round((i / formes.length) * 500)}ms`;
+      el.style.fillOpacity = '';
+      el.style.opacity = '';
+    });
+    await attendre(1000);
+    if (moi !== animation) return;
+
+    // 3) Les reflets, le contour blanc et les décorations
+    $('etape').textContent = '✨ Les reflets et le contour d\'autocollant…';
+    groupe.setAttribute('filter', filtre);
+    svg.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 450 });
+    deco.forEach((el, i) => { el.style.transition = `opacity 400ms ease ${i * 80}ms`; el.style.opacity = ''; });
+    await attendre(700);
+    if (moi !== animation) return;
+    $('etape').textContent = '✅ Fini !';
+  }
+
+  // ---------- La vraie IA : Pollinations (gratuite, sur internet) ----------
+  let attentePollinations = null;
+  async function vraieIA() {
+    const phrase = $('phrase').value.trim() || Dessinateur.phraseAuHasard();
+    $('phrase').value = phrase;
+    phraseActuelle = phrase;
+    const moi = ++animation; // arrête l'animation en cours
+    $('resultat').style.display = 'grid';
+    $('nom').textContent = '🌸 Vraie IA';
+    $('description').textContent = `Pollinations invente : « ${phrase} »`;
+    $('dessin').innerHTML = '<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:4rem">🌸</div>';
+    ['aime', 'svg'].forEach((id) => ($(id).style.display = 'none'));
+    let sec = 0;
+    clearInterval(attentePollinations);
+    $('etape').textContent = '🌸 Pollinations dessine… 0 s';
+    attentePollinations = setInterval(() => { sec++; $('etape').textContent = `🌸 Pollinations dessine… ${sec} s`; }, 1000);
+    try {
+      const r = await AccesAdmin.post('/api/admin/ia/pollinations', { phrase });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || 'Erreur');
+      const url = URL.createObjectURL(await r.blob());
+      if (moi !== animation) return;
+      $('dessin').innerHTML = `<img src="${url}" alt="">`;
+      actuel = { nom: 'vraie-ia', image: url, pollinations: true };
+      $('etape').textContent = `✅ Fini en ${sec} secondes !`;
+    } catch (e) {
+      if (moi === animation) { $('dessin').innerHTML = ''; $('etape').textContent = '😕 ' + e.message; }
+    } finally { clearInterval(attentePollinations); }
+  }
+  $('vraie').addEventListener('click', vraieIA);
+
+  function montrer(p) {
+    clearInterval(attentePollinations);
+    ['aime', 'svg'].forEach((id) => ($(id).style.display = ''));
+    actuel = p;
+    animer(p.svg);
+    $('nom').textContent = p.nom;
+    $('description').textContent = p.description;
+    $('aime').textContent = '❤️ J\'aime (elle apprend)';
+    $('resultat').style.display = 'grid';
+  }
+  function carte(p, quandClic) {
+    const f = document.createElement('figure');
+    const i = document.createElement('img'); i.src = img(p.svg); i.alt = p.nom;
+    const c = document.createElement('figcaption'); c.textContent = p.nom;
+    f.append(i, c); f.addEventListener('click', quandClic);
+    return f;
+  }
+  function dessinerFavoris() {
+    $('favoris').innerHTML = '';
+    favoris.forEach((p) => $('favoris').append(carte(p, () => { montrer(p); scrollTo({ top: 0, behavior: 'smooth' }); })));
+    const g = Dessinateur.lireGouts();
+    const top = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    $('appris').innerHTML = top.length
+      ? '🧠 Ce qu\'elle a appris de tes goûts : ' + top.map(([k, n]) => `<span class="tag">${k.replace('_', ' ')} ×${n}</span>`).join('')
+      : '🧠 Mets ❤️ aux personnages que tu aimes : elle les refera plus souvent.';
+  }
+
+  $('formulaire').addEventListener('submit', (e) => { e.preventDefault(); phraseActuelle = $('phrase').value; montrer(Dessinateur.creer(phraseActuelle)); });
+  $('hasard').addEventListener('click', () => {
+    phraseActuelle = Dessinateur.phraseAuHasard();
+    $('phrase').value = phraseActuelle;
+    montrer(Dessinateur.creer(phraseActuelle));
+  });
+  $('autre').addEventListener('click', () => (actuel && actuel.pollinations ? vraieIA() : montrer(Dessinateur.creer(phraseActuelle))));
+  $('surprise').addEventListener('click', () => {
+    $('surprises').innerHTML = '';
+    $('titre-surprises').style.display = 'block';
+    for (let i = 0; i < 12; i++) { const p = Dessinateur.creer(''); $('surprises').append(carte(p, () => { montrer(p); scrollTo({ top: 0, behavior: 'smooth' }); })); }
+  });
+  $('aime').addEventListener('click', () => {
+    if (!actuel || favoris.some((f) => f.svg === actuel.svg)) return;
+    Dessinateur.aimer(actuel);
+    favoris.unshift(actuel); favoris = favoris.slice(0, 60);
+    try { localStorage.setItem('dessinateur-favoris', JSON.stringify(favoris)); } catch { favoris.pop(); }
+    $('aime').textContent = '✅ Appris !';
+    dessinerFavoris();
+  });
+
+  // Téléchargements
+  const nomFichier = () => (actuel ? actuel.nom : 'perso').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-');
+  const telecharger = (url, nom) => { const a = document.createElement('a'); a.href = url; a.download = nom; a.click(); };
+  function enImage(taille, type, ext) {
+    if (!actuel) return;
+    const i = new Image();
+    i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = taille; c.getContext('2d').drawImage(i, 0, 0, taille, taille); c.toBlob((b) => telecharger(URL.createObjectURL(b), `${nomFichier()}.${ext}`), type, 0.92); };
+    i.src = actuel.image || img(actuel.svg);
+  }
+  $('png').addEventListener('click', () => enImage(1024, 'image/png', 'png'));
+  $('webp').addEventListener('click', () => enImage(160, 'image/webp', 'webp'));
+  $('svg').addEventListener('click', () => actuel && telecharger(URL.createObjectURL(new Blob([actuel.svg], { type: 'image/svg+xml' })), `${nomFichier()}.svg`));
+
+  dessinerFavoris();
+})();
+</script>
+</body>
+</html>

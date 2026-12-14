@@ -85,6 +85,7 @@ if (!fs.existsSync(ACCOUNTS_DIR)) fs.mkdirSync(ACCOUNTS_DIR, { recursive: true }
 
 // Une photo d'exercice pese plus lourd que du texte : cette route accepte jusqu'a 4 Mo
 app.use('/api/photo', express.json({ limit: '4mb' }));
+app.use('/api/admin/ia', express.json({ limit: '6mb' })); // outils IA admin : dessins en image
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -1123,6 +1124,9 @@ async function checkAdmin(req, res) {
   if (!account || !isAdminAccount(account)) { res.status(403).json({ error: 'Réservé au compte admin.' }); return null; }
   return account;
 }
+
+// Outils IA du createur (lecons + cartes mentales, personnages, images) : seulement pour le compte admin
+require('./outils-ia.js')(app, { checkAdmin, apiKey: API_KEY, readAppris });
 
 app.post('/api/admin/accounts', safe(async (req, res) => {
   if (!(await checkAdmin(req, res))) return;

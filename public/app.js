@@ -744,6 +744,21 @@ adminTopBtn.addEventListener('click', () => {
   adminPanel.scrollIntoView({ block: 'start' });
 });
 
+// Outils IA du createur : s'ouvrent par-dessus le site, seulement pour le compte admin
+const outilsIA = document.getElementById('outilsIA');
+const outilsIAFrame = document.getElementById('outilsIAFrame');
+document.querySelectorAll('[data-outil]').forEach((btn) => btn.addEventListener('click', () => {
+  if (!isAdmin()) return;
+  outilsIAFrame.src = '/outils-ia/' + btn.dataset.outil;
+  outilsIA.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}));
+document.getElementById('outilsIAFermer').addEventListener('click', () => {
+  outilsIA.style.display = 'none';
+  outilsIAFrame.src = 'about:blank';
+  document.body.style.overflow = '';
+});
+
 adminOpenBtn.addEventListener('click', () => {
   const open = adminContent.style.display === 'none';
   adminContent.style.display = open ? 'block' : 'none';
@@ -4460,6 +4475,8 @@ window.ProfAide = {
   get compte() { return villeAccount ? villeAccount.name : null; },
   spendStars: (n) => spendStars(n),
   get estAdmin() { return isAdmin(); },
+  // Seulement pour les pages « Outils IA » ouvertes dans l'Espace admin
+  adminIdentite: () => (isAdmin() ? { name: villeAccount.name, code: villeAccount.code } : null),
 };
 
 })();

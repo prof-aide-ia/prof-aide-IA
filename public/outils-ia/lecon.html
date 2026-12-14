@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leçon + carte mentale (prototype)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f6fb; color: #1f2937; }
+  header { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; padding: 22px 20px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.7rem; }
+  header p { margin: 6px 0 0; opacity: .9; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .demande { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px #0001; display: flex; gap: 10px; flex-wrap: wrap; }
+  .demande input { flex: 1 1 260px; padding: 12px 14px; font-size: 1.05rem; border: 2px solid #d1d5db; border-radius: 10px; }
+  .demande select { padding: 12px; font-size: 1rem; border: 2px solid #d1d5db; border-radius: 10px; }
+  button { padding: 12px 18px; font-size: 1rem; border: 0; border-radius: 10px; background: #4f46e5; color: #fff; cursor: pointer; font-weight: 600; }
+  button:hover { background: #4338ca; }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.leger { background: #e0e7ff; color: #3730a3; }
+  #attente { display: none; text-align: center; margin: 30px 0; font-size: 1.1rem; }
+  .rond { width: 44px; height: 44px; border: 5px solid #c7d2fe; border-top-color: #4f46e5; border-radius: 50%; margin: 0 auto 12px; animation: tourne 1s linear infinite; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  #erreur { display: none; margin-top: 16px; background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 10px; }
+  #resultat { display: none; }
+  .onglets { display: flex; gap: 8px; margin: 20px 0 12px; }
+  .onglets button { background: #e5e7eb; color: #374151; }
+  .onglets button.actif { background: #4f46e5; color: #fff; }
+  .carte-blanche { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 2px 10px #0001; }
+  .lecon h2 { margin: 6px 0 4px; color: #4f46e5; font-size: 1.8rem; }
+  .intro { font-size: 1.08rem; color: #4b5563; }
+  .toto { background: #ecfeff; border: 2px solid #67e8f9; color: #155e75; border-radius: 12px; padding: 8px 14px; font-size: .95rem; }
+  .toto.pas-toto { background: #f3f4f6; border-color: #d1d5db; color: #4b5563; }
+  .partie { border-left: 6px solid var(--c); background: color-mix(in srgb, var(--c) 6%, #fff); border-radius: 12px; padding: 4px 16px 10px; margin: 14px 0; }
+  .partie h3 { color: var(--c); margin: 10px 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .num { background: var(--c); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; }
+  .badge { font-size: .75rem; background: #cffafe; color: #155e75; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .exemple { background: #fff; border: 1px dashed var(--c); padding: 8px 12px; border-radius: 8px; }
+  .pousse { animation: pousse .5s ease-out both; }
+  @keyframes pousse { from { opacity: 0; } to { opacity: 1; } }
+  .retenir { background: #fef9c3; border: 2px dashed #eab308; border-radius: 12px; padding: 10px 18px; margin-top: 20px; }
+  .retenir h3 { color: #a16207; }
+  #carte svg { width: 100%; height: auto; display: block; }
+  .outils { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  @media print {
+    header, .demande, .onglets, .outils { display: none !important; }
+    body { background: #fff; }
+    .carte-blanche { box-shadow: none; }
+    .page { display: block !important; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Leçon + 🧠 carte mentale</h1>
+  <p>Écris un sujet, l'IA te fait la leçon et la carte mentale.</p>
+</header>
+<main>
+  <form class="demande" id="formulaire">
+    <input id="sujet" placeholder="Ex. : la photosynthèse, les fractions, la Révolution française…" maxlength="120" required>
+    <select id="classe">
+      <option>CE2</option><option>CM1</option><option>CM2</option>
+      <option selected>6e</option><option>5e</option><option>4e</option><option>3e</option>
+      <option>2nde</option><option>1re</option><option>Terminale</option>
+    </select>
+    <button id="bouton" type="submit">✨ Créer</button>
+  </form>
+
+  <div id="attente"><div class="rond"></div><span id="message-attente">L'IA écrit ta leçon…</span></div>
+  <div id="erreur"></div>
+
+  <div id="resultat">
+    <div class="onglets">
+      <button type="button" data-page="lecon" class="actif">📖 Leçon</button>
+      <button type="button" data-page="carte">🧠 Carte mentale</button>
+    </div>
+    <div class="page carte-blanche lecon" id="page-lecon"></div>
+    <div class="page carte-blanche" id="page-carte" style="display:none">
+      <div id="carte"></div>
+      <div class="outils">
+        <button type="button" class="leger" id="telecharger">⬇️ Télécharger l'image</button>
+        <button type="button" class="leger" id="imprimer">🖨️ Imprimer</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="acces.js"></script>
+<script src="lecon.js"></script>
+</body>
+</html>
