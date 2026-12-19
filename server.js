@@ -321,6 +321,12 @@ Tu dois repondre UNIQUEMENT avec un objet JSON valide, sans texte autour, sans b
 {"reponse": "ce que tu dis a voix haute a l'eleve", "tableau": "texte court a ecrire au tableau (une notion, une formule, une etape - 80 caracteres max), ou null si rien a ecrire", "suggestion": "video" | "fiche" | "quiz" | null}${languageInstruction(language)}`;
 }
 
+// Rester dans le programme de la classe : jamais une notion d'une classe plus haute
+function niveauStrict(grade) {
+  if (!grade || grade === 'Autre' || grade === 'Université') return '';
+  return `\n\nTRES IMPORTANT : reste STRICTEMENT dans le programme officiel francais de la classe de ${grade}. N'utilise AUCUNE notion qui n'est vue que dans une classe plus haute (par exemple : pas de theoreme de Pythagore ni d'hypotenuse avant la 4eme, pas d'equations ni de lettres a la place des nombres avant la 5eme, pas de nombres negatifs avant la 5eme, pas de puissances avant la 4eme, pas de trigonometrie avant la 3eme). Les mots et les nombres doivent etre ceux qu'un eleve de ${grade} connait.`;
+}
+
 function buildQuizPrompt(grade, subject, difficulty, language, mode, hasHistory) {
   const difficultyText = {
     facile: "L'eleve a eu du mal la derniere fois (0 ou 1 bonne reponse sur 5) : genere des questions plus simples et plus accessibles que d'habitude, pour le remettre en confiance.",
@@ -647,7 +653,7 @@ app.post('/api/quiz', async (req, res) => {
       : [{ role: 'user', content: 'Genere le quiz maintenant.' }];
 
     const rawText = await callClaude(
-      buildQuizPrompt(grade, subject, difficulty, language, mode, hasHistory) + profileInstruction(profile),
+      buildQuizPrompt(grade, subject, difficulty, language, mode, hasHistory) + niveauStrict(grade) + profileInstruction(profile),
       messages,
       mode === 'evaluation' ? 2000 : 1800
     );
@@ -760,7 +766,7 @@ async function buildVideoSearchQuery(grade, subject, history, sport) {
   // Mon IA a la place de Claude : on cherche avec la derniere question de l'eleve, sans appeler Claude
   if (totoEverywhere()) {
     const last = [...history].reverse().find((m) => m.role === 'user' && typeof m.content === 'string');
-    return last ? `${subject || ''} ${last.content.slice(0, 80)}`.trim() : fallback;
+    return last ? `${subject || ''} ${grade || ''} ${last.content.slice(0, 80)}`.trim() : fallback;
   }
 
   // La conversation se termine souvent par un message du professeur (assistant) : l'API Claude exige
@@ -782,6 +788,27 @@ A partir de cette conversation, donne UNIQUEMENT une courte requete de recherche
   }
 }
 
+const CLASSES_VIDEO = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6ème', '5ème', '4ème', '3ème', 'Seconde', 'Première', 'Terminale'];
+function videoTropDure(titre, grade) {
+  const k = CLASSES_VIDEO.indexOf(grade); if (k < 0) return false;
+  const T = String(titre || '');
+  const lycee = /lyc[ée]e|\b1 ?[èe]re(?! guerre)|premi[èe]re(?! guerre)|terminale|\btle\b|seconde(?! guerre)|\b2nde\b|\bsp[ée]\b|sp[ée]cialit[ée]|\bbac\b|pr[ée]pa|universit|licence|\bL1\b|post-?bac|sup[ée]rieur/i;
+  const college = /coll[èe]ge|\b[3456] ?[èe]me\b|\b[3456]e\b|brevet|\bdnb\b/i;
+  if (k <= 4) return lycee.test(T) || college.test(T); // primaire
+  if (k <= 8) return lycee.test(T); // college
+  return false;
+}
+function videoPourAge(it, grade) {
+  const T = (it.title || '') + ' ' + (it.channelTitle || '');
+  let s = 0;
+  if (/lumni/i.test(T)) s += 3;
+  if (grade && T.toLowerCase().includes(String(grade).toLowerCase())) s += 3;
+  const k = CLASSES_VIDEO.indexOf(grade);
+  if (k >= 0 && k <= 4 && /primaire|enfant|\bcp\b|\bce[12]\b|\bcm[12]\b|[ée]cole/i.test(T)) s += 2;
+  if (k >= 5 && k <= 8 && /coll[èe]ge|[3456] ?[èe]me/i.test(T)) s += 2;
+  return s;
+}
+
 app.post('/api/video-search', async (req, res) => {
   const { grade, subject, history } = req.body;
 
@@ -793,10 +820,10 @@ app.post('/api/video-search', async (req, res) => {
     if (/NON_EDUCATIF/i.test(query)) return res.status(400).json({ error: NOT_EDUCATIONAL_MESSAGE });
     // Plusieurs recherches, de la plus precise a la plus simple : il y a toujours une video qui explique
     const sujet = String(subject || '').slice(0, 60);
-    const requetesVideo = [query, sujet + ' ' + (grade || '') + ' cours', sujet + ' explication pour enfants', sujet + ' lumni', sujet].map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i);
+    const requetesVideo = [query, sujet + ' ' + (grade || '') + ' cours', sujet + ' ' + (grade || '') + ' lumni', sujet + ' explication pour enfants', sujet].map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i);
     let items = [];
     for (const q of requetesVideo) {
-      try { const result = await youtubeSearch.GetListByKeyword(q, false, 8, [{ type: 'video' }]); items = (result.items || []).filter((it) => it && it.id); } catch (e) { console.error('recherche video', e.message); }
+      try { const result = await youtubeSearch.GetListByKeyword(q, false, 8, [{ type: 'video' }]); items = (result.items || []).filter((it) => it && it.id && !videoTropDure(it.title, grade)); } catch (e) { console.error('recherche video', e.message); }
       if (items.length) break;
     }
 
@@ -805,8 +832,7 @@ app.post('/api/video-search', async (req, res) => {
     }
 
     // On privilegie une video de Lumni (chaine educative officielle) si elle apparait dans les resultats
-    const lumniVideo = items.find(item => item.channelTitle && item.channelTitle.toLowerCase().includes('lumni'));
-    const chosen = lumniVideo || items[0];
+    const chosen = items.map((it, i) => ({ it, s: videoPourAge(it, grade) - i * 0.3 })).sort((a, b) => b.s - a.s)[0].it;
 
     res.json({ videoId: chosen.id, title: chosen.title || '', sport: verdict.sport });
   } catch (err) {

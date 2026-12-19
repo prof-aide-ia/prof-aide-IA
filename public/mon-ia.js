@@ -324,10 +324,27 @@
 
   // Les questions toutes faites deviennent des questions avec des indices automatiques
   // Une banque est soit ici (BANKS), soit dans le savoir (public/savoir/*.js)
+  // Une question qui parle d'une notion vue plus tard n'est pas posee a un plus petit
+  // (0 = CP, 4 = CM2, 5 = 6eme, 7 = 4eme...)
+  const CLASSES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6ème', '5ème', '4ème', '3ème', 'Seconde', 'Première', 'Terminale'];
+  const PLUS_TARD = [
+    [/hypot[ée]nuse|pythagore|racine carr[ée]e/i, 7],
+    [/cosinus|sinus|tangente|trigonom/i, 8],
+    [/n[ée]gati|relatif|[ée]quation|inconnue/i, 6],
+    [/somme des angles/i, 6],
+    [/degr[ée]s|π|\bpi\b|nombre premier|nombres premiers|puissance/i, 5],
+    [/fraction|num[ée]rateur|d[ée]nominateur|dixi[èe]me|centi[èe]me|virgule|aire|p[ée]rim[èe]tre|diam[èe]tre|rayon/i, 3],
+  ];
+  let niveauBanques = '';
+  function pourMaClasse(question) {
+    const k = CLASSES.indexOf(niveauBanques); if (k < 0) return true;
+    return !PLUS_TARD.some(([re, min]) => k < min && re.test(question));
+  }
   function bankOf(name) {
     const ext = (root.MON_IA_SAVOIR && root.MON_IA_SAVOIR.banks) || {};
     const list = [...(BANKS[name] || []), ...(ext[name] || [])].filter((x) => Array.isArray(x) && x[0] && x[1]);
-    return list;
+    const ok = list.filter((x) => pourMaClasse(x[0] + ' ' + x[1]));
+    return ok.length ? ok : list;
   }
   function hasBank(name) {
     return bankOf(name).length > 0;
@@ -385,6 +402,7 @@
   }
 
   function enginesFor(subject, grade) {
+    if (grade) niveauBanques = grade;
     const found = enginesForSubject(subject);
     return { engines: forGrade(found.engines, grade), known: found.known };
   }

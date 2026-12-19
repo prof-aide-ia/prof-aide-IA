@@ -54,3 +54,12 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   #coursLangues .cl-card:hover { transform: none; }
 }
+
+/* Petits ecrans : les boutons du haut ne se chevauchent plus */
+@media (max-width: 520px) {
+  #languageBtnLabel { display: none; }
+  #languageOpenBtn { padding: 8px 12px; }
+  .theme-btn { left: 66px; }
+  #accountBtnLabel { display: inline-block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .account-btn { padding: 8px 12px; }
+}
