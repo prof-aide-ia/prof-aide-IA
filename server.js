@@ -792,8 +792,8 @@ const CLASSES_VIDEO = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6ème', '5ème', '4èm
 function videoTropDure(titre, grade) {
   const k = CLASSES_VIDEO.indexOf(grade); if (k < 0) return false;
   const T = String(titre || '');
-  const lycee = /lyc[ée]e|\b1 ?[èe]re(?! guerre)|premi[èe]re(?! guerre)|terminale|\btle\b|seconde(?! guerre)|\b2nde\b|\bsp[ée]\b|sp[ée]cialit[ée]|\bbac\b|pr[ée]pa|universit|licence|\bL1\b|post-?bac|sup[ée]rieur/i;
-  const college = /coll[èe]ge|\b[3456] ?[èe]me\b|\b[3456]e\b|brevet|\bdnb\b/i;
+  const lycee = /lyc[ée]e|\b1 ?[èe]re(?! guerre)|premi[èe]re(?! guerre)|terminale|terminal year|\btle\b|seconde(?! guerre)|\b2nde\b|\bsp[ée]\b|sp[ée]cialit[ée]|\bbac\b|pr[ée]pa|universit|licence|\bL1\b|post-?bac|sup[ée]rieur|high school|\b1[0-2]th\b|\b1st (?:year|grade|class)|final year|physics-chemistry|bachelor/i;
+  const college = /coll[èe]ge|\b[3456] ?[èe]me\b|\b[3456]e\b|brevet|\bdnb\b|middle school|\b[6-9]th grade|secondary school/i;
   if (k <= 4) return lycee.test(T) || college.test(T); // primaire
   if (k <= 8) return lycee.test(T); // college
   return false;
@@ -801,11 +801,11 @@ function videoTropDure(titre, grade) {
 function videoPourAge(it, grade) {
   const T = (it.title || '') + ' ' + (it.channelTitle || '');
   let s = 0;
-  if (/lumni/i.test(T)) s += 3;
-  if (grade && T.toLowerCase().includes(String(grade).toLowerCase())) s += 3;
+  if (/lumni/i.test(T)) s += 1.5;
+  if (grade && T.toLowerCase().includes(String(grade).toLowerCase())) s += 1.5;
   const k = CLASSES_VIDEO.indexOf(grade);
-  if (k >= 0 && k <= 4 && /primaire|enfant|\bcp\b|\bce[12]\b|\bcm[12]\b|[ée]cole/i.test(T)) s += 2;
-  if (k >= 5 && k <= 8 && /coll[èe]ge|[3456] ?[èe]me/i.test(T)) s += 2;
+  if (k >= 0 && k <= 4 && /primaire|enfant|\bcp\b|\bce[12]\b|\bcm[12]\b|[ée]cole|primary|elementary|kids|children/i.test(T)) s += 1;
+  if (k >= 5 && k <= 8 && /coll[èe]ge|[3456] ?[èe]me|middle school/i.test(T)) s += 1;
   return s;
 }
 
@@ -832,7 +832,7 @@ app.post('/api/video-search', async (req, res) => {
     }
 
     // On privilegie une video de Lumni (chaine educative officielle) si elle apparait dans les resultats
-    const chosen = items.map((it, i) => ({ it, s: videoPourAge(it, grade) - i * 0.3 })).sort((a, b) => b.s - a.s)[0].it;
+    const chosen = items.map((it, i) => ({ it, s: videoPourAge(it, grade) - i * 0.6 })).sort((a, b) => b.s - a.s)[0].it;
 
     res.json({ videoId: chosen.id, title: chosen.title || '', sport: verdict.sport });
   } catch (err) {
