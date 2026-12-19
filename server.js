@@ -87,6 +87,8 @@ if (!fs.existsSync(ACCOUNTS_DIR)) fs.mkdirSync(ACCOUNTS_DIR, { recursive: true }
 app.use('/api/photo', express.json({ limit: '4mb' }));
 app.use('/api/admin/ia', express.json({ limit: '6mb' })); // outils IA admin : dessins en image
 app.use(express.json({ limit: '200kb' }));
+// Certains navigateurs demandent toujours /favicon.ico : on leur donne l'icone du site
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/icone-prof-aide-ia.png'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Protege la cle et le credit : nombre limite de requetes IA par minute et par visiteur
