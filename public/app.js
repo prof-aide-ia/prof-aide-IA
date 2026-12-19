@@ -3538,7 +3538,12 @@ const GAMES = [
   { key: 'saut', icon: '🦘', title: 'Saute les Obstacles', desc: 'Saute au-dessus des cactus et des rochers, et attrape les pièces !', controls: 'Espace ou ↑', gradient: 'linear-gradient(135deg, #3fb5ff, #1e88e5)' },
   { key: 'brique', icon: '🧱', title: 'Casse-Briques', desc: 'Renvoie la balle avec ta raquette et casse toutes les briques !', controls: '← →', gradient: 'linear-gradient(135deg, #a66cff, #5b2bd6)' },
   { key: 'plongee', icon: '🐠', title: 'Plongée', desc: 'Ramasse les coquillages et les diamants, et évite les requins !', controls: '↑ ↓', gradient: 'linear-gradient(135deg, #2fb7e8, #0b4f8a)' },
-  { key: 'calcul', icon: '🧮', title: 'Calcul Éclair', desc: 'Attrape la bonne réponse au calcul avec ton panier !', controls: '← →', gradient: 'linear-gradient(135deg, #2e8b57, #1f4d3a)' },
+  { key: 'course', icon: '🏎️', title: 'Course de Voitures', desc: 'Change de voie, évite les voitures et attrape les pièces ! ⚡ = turbo', controls: '← →', gradient: 'linear-gradient(135deg, #ff7043, #d84315)' },
+  { key: 'taupe', icon: '🐹', title: 'Tape-Taupe', desc: 'Tape les taupes avant qu\'elles se cachent… mais pas les lapins !', controls: '🖱️ / toucher', gradient: 'linear-gradient(135deg, #8fd16a, #3f8a1f)' },
+  { key: 'oiseau', icon: '🐤', title: 'Oiseau Volant', desc: 'Bats des ailes pour passer entre les arbres sans les toucher !', controls: 'Espace / clic', gradient: 'linear-gradient(135deg, #7ec8ff, #f7b733)' },
+  { key: 'fruits', icon: '🍉', title: 'Tranche les Fruits', desc: 'Glisse sur les fruits pour les couper… mais pas sur les bombes !', controls: '🖱️ / doigt', gradient: 'linear-gradient(135deg, #ff6a6a, #7a4a2a)' },
+  { key: 'memo', icon: '🃏', title: 'Memory des Animaux', desc: 'Retourne les cartes et trouve les paires d\'animaux !', controls: '🖱️ / toucher', gradient: 'linear-gradient(135deg, #4facfe, #7b5cff)' },
+  { key: 'tour', icon: '🏗️', title: 'Tour de Blocs', desc: 'Lâche chaque bloc au bon moment pour construire la plus haute tour !', controls: 'Espace / clic', gradient: 'linear-gradient(135deg, #ffb88c, #ff6f91)' },
   { key: 'balloons', icon: '🎈', title: 'Tir aux Ballons', desc: 'Vise avec la souris et tire (clic ou Espace) pour éclater les ballons !', controls: '🖱️ · Espace', gradient: 'linear-gradient(135deg, #ff5c9c, #e0245e)' },
 ];
 
@@ -3648,6 +3653,20 @@ gameCanvas.addEventListener('mousemove', (e) => {
   balloonGame.aimY = pos.y;
 });
 
+gameCanvas.addEventListener('pointerdown', (e) => {
+  if (gameOver) return;
+  if (activeGame === 'taupe') { const p = gameCanvasPos(e); taperTaupe(p.x, p.y); }
+  else if (activeGame === 'tour') lacherBloc();
+  else if (activeGame === 'oiseau') battreAiles();
+  else if (activeGame === 'memo') { const p = gameCanvasPos(e); toucherCarte(p.x, p.y); }
+  else if (activeGame === 'fruits') { fruitGame.bas = true; const p = gameCanvasPos(e); trancher(p.x, p.y); }
+});
+gameCanvas.addEventListener('pointermove', (e) => {
+  if (activeGame !== 'fruits' || !fruitGame) return;
+  const p = gameCanvasPos(e); trancher(p.x, p.y);
+});
+window.addEventListener('pointerup', () => { if (fruitGame) fruitGame.bas = false; });
+
 gameCanvas.addEventListener('click', (e) => {
   if (activeGame !== 'balloons' || gameOver) return;
   const pos = gameCanvasPos(e);
@@ -3718,7 +3737,12 @@ function initGame(key) {
   else if (key === 'saut') initSautGame();
   else if (key === 'brique') initBriqueGame();
   else if (key === 'plongee') initPlongeeGame();
-  else if (key === 'calcul') initCalculGame();
+  else if (key === 'course') initCourseGame();
+  else if (key === 'taupe') initTaupeGame();
+  else if (key === 'tour') initTourGame();
+  else if (key === 'oiseau') initOiseauGame();
+  else if (key === 'fruits') initFruitGame();
+  else if (key === 'memo') initMemoGame();
 }
 function updateGame(key) {
   if (key === 'stars') updateStarGame();
@@ -3728,7 +3752,12 @@ function updateGame(key) {
   else if (key === 'saut') updateSautGame();
   else if (key === 'brique') updateBriqueGame();
   else if (key === 'plongee') updatePlongeeGame();
-  else if (key === 'calcul') updateCalculGame();
+  else if (key === 'course') updateCourseGame();
+  else if (key === 'taupe') updateTaupeGame();
+  else if (key === 'tour') updateTourGame();
+  else if (key === 'oiseau') updateOiseauGame();
+  else if (key === 'fruits') updateFruitGame();
+  else if (key === 'memo') updateMemoGame();
 }
 // Skin choisi dans la boutique (sinon l'apparence normale)
 function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; return v || d; }
@@ -3765,7 +3794,12 @@ function drawGame(key) {
   else if (key === 'saut') drawSautGame();
   else if (key === 'brique') drawBriqueGame();
   else if (key === 'plongee') drawPlongeeGame();
-  else if (key === 'calcul') drawCalculGame();
+  else if (key === 'course') drawCourseGame();
+  else if (key === 'taupe') drawTaupeGame();
+  else if (key === 'tour') drawTourGame();
+  else if (key === 'oiseau') drawOiseauGame();
+  else if (key === 'fruits') drawFruitGame();
+  else if (key === 'memo') drawMemoGame();
 }
 
 // ===================== Les nouveaux jeux =====================
@@ -3928,49 +3962,268 @@ function drawPlongeeGame() {
   jeuDessineBulles(); gameDrawScore();
 }
 
-// --- Jeu 8 : Calcul Eclair (attrape la bonne reponse au calcul avec le panier) ---
-let calculGame = null;
-function nouveauCalcul(C) {
-  const t = Math.random(); let a, b, op, rep;
-  if (t < 0.45) { a = 2 + Math.floor(Math.random() * 9); b = 2 + Math.floor(Math.random() * 9); op = '×'; rep = a * b; }
-  else if (t < 0.75) { a = 5 + Math.floor(Math.random() * 45); b = 5 + Math.floor(Math.random() * 45); op = '+'; rep = a + b; }
-  else { a = 20 + Math.floor(Math.random() * 60); b = 2 + Math.floor(Math.random() * (a - 5)); op = '−'; rep = a - b; }
-  C.question = a + ' ' + op + ' ' + b + ' = ?'; C.rep = rep; C.depuis = 0;
+const auHasard = (l) => l[Math.floor(Math.random() * l.length)];
+// --- Jeu 8 : Course de Voitures (fleches gauche/droite : change de voie, evite les voitures, prends les pieces) ---
+let courseGame = null;
+function initCourseGame() { jeuBulles = []; courseGame = { voie: 1, x: 0, autos: [], pieces: [], route: 0, inv: 0, turbo: 0, appui: false }; }
+// une voiture vue du dessus
+function voitureDessus(x, y, c, joueur) {
+  const g = gameCtx; g.save(); g.translate(x, y);
+  g.fillStyle = '#222'; for (const [a, b] of [[-26, -24], [18, -24], [-26, 14], [18, 14]]) { g.beginPath(); g.roundRect(a, b, 8, 18, 3); g.fill(); }
+  g.fillStyle = c; g.beginPath(); g.roundRect(-22, -42, 44, 84, 14); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.roundRect(-16, -38, 10, 70, 5); g.fill();
+  g.fillStyle = '#9fd8ff'; g.beginPath(); g.roundRect(-16, joueur ? -24 : 8, 32, 16, 5); g.fill();
+  g.fillStyle = '#7fb8df'; g.beginPath(); g.roundRect(-16, joueur ? 14 : -22, 32, 12, 5); g.fill();
+  g.fillStyle = joueur ? '#fff59d' : '#ff5252'; g.fillRect(-18, joueur ? -44 : 38, 10, 5); g.fillRect(8, joueur ? -44 : 38, 10, 5);
+  if (joueur) { g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 0, -2); }
+  g.restore();
 }
-function initCalculGame() { jeuBulles = []; calculGame = { px: gameCanvas.width / 2, nombres: [], flash: 0, flashC: '' }; nouveauCalcul(calculGame); }
-function updateCalculGame() {
-  const C = calculGame, W = gameCanvas.width, H = gameCanvas.height;
-  if (gameKeysPressed.has('ArrowLeft')) C.px -= 9;
-  if (gameKeysPressed.has('ArrowRight')) C.px += 9;
-  C.px = Math.max(50, Math.min(W - 50, C.px));
-  if (C.flash > 0) C.flash--;
-  if (gameFrame % 55 === 0) {
-    C.depuis++;
-    const bon = !C.nombres.some((n) => n.v === C.rep) && (C.depuis >= 2 || Math.random() < 0.35); if (bon) C.depuis = 0;
-    let v = C.rep; if (!bon) { do { v = Math.max(0, C.rep + (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 10))); } while (v === C.rep); }
-    C.nombres.push({ x: 50 + Math.random() * (W - 100), y: 110, v, vit: 1.8 + Math.random() * 1.2 + Math.min(1.5, gameFrame / 1500) });
+function voieX(v) { const W = gameCanvas.width, larg = Math.min(W, 520); return W / 2 - larg / 2 + larg / 6 + v * larg / 3; }
+function updateCourseGame() {
+  const C = courseGame, H = gameCanvas.height;
+  const g = gameKeysPressed.has('ArrowLeft'), d = gameKeysPressed.has('ArrowRight');
+  if ((g || d) && !C.appui) { C.voie = Math.max(0, Math.min(2, C.voie + (g ? -1 : 1))); C.appui = true; }
+  if (!g && !d) C.appui = false;
+  C.x += (voieX(C.voie) - C.x) * 0.25; if (!C.x) C.x = voieX(1);
+  if (C.inv > 0) C.inv--; if (C.turbo > 0) C.turbo--;
+  const vit = (7 + Math.min(7, gameFrame / 400)) * (C.turbo > 0 ? 1.6 : 1);
+  C.route = (C.route + vit) % 80;
+  if (gameFrame % Math.max(28, 60 - Math.floor(gameFrame / 120)) === 0) C.autos.push({ v: Math.floor(Math.random() * 3), y: -60, e: auHasard(['#4d96ff', '#ffd93d', '#6bcb77', '#a66cff', '#ff9f43', '#f5f5f5']), lent: 0.35 + Math.random() * 0.3 });
+  if (gameFrame % 45 === 0) C.pieces.push({ v: Math.floor(Math.random() * 3), y: -40, e: Math.random() < 0.12 ? '⚡' : '🪙' });
+  const py = H - 90;
+  C.autos = C.autos.filter((a) => {
+    a.y += vit * a.lent;
+    if (C.inv === 0 && Math.abs(voieX(a.v) - C.x) < 50 && Math.abs(a.y - py) < 60) { perdre(5, C.x, py - 50); C.inv = 70; }
+    return a.y < H + 80;
+  });
+  C.pieces = C.pieces.filter((p) => {
+    p.y += vit;
+    if (Math.abs(voieX(p.v) - C.x) < 50 && Math.abs(p.y - py) < 50) { if (p.e === '⚡') { C.turbo = 150; gagner(3, C.x, py - 50); } else gagner(1, C.x, py - 50); return false; }
+    return p.y < H + 40;
+  });
+  if (gameFrame % 30 === 0) gameScore += C.turbo > 0 ? 2 : 1;
+}
+function drawCourseGame() {
+  const C = courseGame, W = gameCanvas.width, H = gameCanvas.height, larg = Math.min(W, 520), x0 = W / 2 - larg / 2;
+  gameCtx.fillStyle = '#4caf50'; gameCtx.fillRect(0, 0, W, H);
+  // arbres sur les cotes qui defilent
+  for (let y = -80 + C.route * 1.5 % 160; y < H + 80; y += 160) { jeuEmoji('🌳', x0 / 2, y, 50); jeuEmoji('🌲', W - x0 / 2, y + 70, 50); }
+  gameCtx.fillStyle = '#555'; gameCtx.fillRect(x0, 0, larg, H);
+  gameCtx.fillStyle = '#fff'; gameCtx.fillRect(x0, 0, 6, H); gameCtx.fillRect(x0 + larg - 6, 0, 6, H);
+  gameCtx.fillStyle = '#ffd54a';
+  for (let k = 1; k < 3; k++) for (let y = -80 + C.route; y < H; y += 80) gameCtx.fillRect(x0 + k * larg / 3 - 3, y, 6, 44);
+  for (const p of C.pieces) jeuEmoji(p.e, voieX(p.v), p.y, 38);
+  for (const a of C.autos) voitureDessus(voieX(a.v), a.y, a.e, false);
+  if (C.turbo > 0) { gameCtx.fillStyle = 'rgba(255,200,0,.25)'; gameCtx.fillRect(C.x - 30, H - 40, 60, 40); }
+  if (!(C.inv > 0 && gameFrame % 8 < 4)) {
+    voitureDessus(C.x, H - 90, '#e53935', true);
   }
-  C.nombres = C.nombres.filter((n) => {
-    n.y += n.vit;
-    if (n.y > H - 75 && n.y < H - 30 && Math.abs(n.x - C.px) < 55) {
-      if (n.v === C.rep) { gagner(3, n.x, n.y); C.flash = 20; C.flashC = 'rgba(88,204,2,.35)'; nouveauCalcul(C); C.nombres = []; return false; }
-      perdre(1, n.x, n.y); C.flash = 20; C.flashC = 'rgba(255,75,75,.35)'; return false;
-    }
-    return n.y < H + 30;
+  if (C.turbo > 0) { gameCtx.fillStyle = '#ffd54a'; gameCtx.font = 'bold 20px sans-serif'; gameCtx.textAlign = 'center'; gameCtx.fillText('⚡ TURBO !', W / 2, 30); }
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 9 : Tape-Taupe (clique ou touche les taupes avant qu'elles se cachent, pas les lapins !) ---
+let taupeGame = null;
+function initTaupeGame() { jeuBulles = []; taupeGame = { trous: [], marteau: null }; for (let i = 0; i < 9; i++) taupeGame.trous.push({ qui: null, t: 0, tape: 0 }); }
+function trouPos(i) { const W = gameCanvas.width, H = gameCanvas.height, c = i % 3, r = Math.floor(i / 3), w = Math.min(W, 640); return { x: W / 2 - w / 3 + c * w / 3, y: H * 0.3 + r * H * 0.24 }; }
+function updateTaupeGame() {
+  const T = taupeGame;
+  for (const h of T.trous) { if (h.qui) { h.t--; if (h.t <= 0) h.qui = null; } if (h.tape > 0) h.tape--; }
+  const vite = Math.max(22, 50 - Math.floor(gameFrame / 120));
+  if (gameFrame % vite === 0) {
+    const libres = T.trous.filter((h) => !h.qui); if (libres.length) { const h = auHasard(libres); const r = Math.random(); h.qui = r < 0.12 ? '⭐' : r < 0.3 ? '🐰' : '🐹'; h.t = Math.max(40, 80 - gameFrame / 60); }
+  }
+  if (T.marteau) { T.marteau.t--; if (T.marteau.t <= 0) T.marteau = null; }
+}
+function taperTaupe(x, y) {
+  const T = taupeGame; if (!T || gameOver) return;
+  T.marteau = { x, y, t: 10 };
+  T.trous.forEach((h, i) => {
+    const p = trouPos(i); if (!h.qui || Math.hypot(x - p.x, y - (p.y - 20)) > 60) return;
+    if (h.qui === '🐰') perdre(3, p.x, p.y - 60); else gagner(h.qui === '⭐' ? 5 : 1, p.x, p.y - 60);
+    h.qui = null; h.tape = 12;
   });
 }
-function drawCalculGame() {
-  const C = calculGame, W = gameCanvas.width, H = gameCanvas.height;
-  gameCtx.fillStyle = '#1f4d3a'; gameCtx.fillRect(0, 0, W, H);
-  gameCtx.strokeStyle = '#8b5a2b'; gameCtx.lineWidth = 14; gameCtx.strokeRect(7, 7, W - 14, H - 14);
-  if (C.flash > 0) { gameCtx.fillStyle = C.flashC; gameCtx.fillRect(0, 0, W, H); }
-  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 44px "Comic Sans MS", "Segoe Print", sans-serif'; gameCtx.textAlign = 'center'; gameCtx.textBaseline = 'middle';
-  gameCtx.fillText(C.question, W / 2, 60);
-  for (const n of C.nombres) {
-    gameCtx.fillStyle = '#ffe14d'; gameCtx.beginPath(); gameCtx.arc(n.x, n.y, 28, 0, Math.PI * 2); gameCtx.fill();
-    gameCtx.fillStyle = '#3b2a00'; gameCtx.font = 'bold 24px sans-serif'; gameCtx.fillText(n.v, n.x, n.y + 1);
+function drawTaupeGame() {
+  const T = taupeGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#8fd16a'); f.addColorStop(1, '#4e9a2f');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  for (let k = 0; k < 14; k++) jeuEmoji('🌼', (k * 137) % W, ((k * 251) % H), 22);
+  T.trous.forEach((h, i) => {
+    const p = trouPos(i);
+    gameCtx.fillStyle = '#5b3a1a'; gameCtx.beginPath(); gameCtx.ellipse(p.x, p.y, 62, 22, 0, 0, Math.PI * 2); gameCtx.fill();
+    if (h.qui) { gameCtx.save(); gameCtx.beginPath(); gameCtx.rect(p.x - 70, p.y - 120, 140, 120); gameCtx.clip(); jeuEmoji(h.qui, p.x, p.y - 30, 70); gameCtx.restore(); }
+    if (h.tape > 0) jeuEmoji('💥', p.x, p.y - 40, 60);
+    gameCtx.fillStyle = '#3e2610'; gameCtx.beginPath(); gameCtx.ellipse(p.x, p.y + 4, 62, 12, 0, 0, Math.PI); gameCtx.fill();
+  });
+  if (T.marteau) { gameCtx.save(); gameCtx.translate(T.marteau.x, T.marteau.y); gameCtx.rotate(-0.6 + (10 - T.marteau.t) * 0.08); jeuEmoji('🔨', 0, 0, 60); gameCtx.restore(); }
+  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 16px sans-serif'; gameCtx.textAlign = 'right'; gameCtx.fillText('Tape les 🐹, pas les 🐰 !', W - 14, 28);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 10 : Tour de Blocs (Espace ou clic pour lacher le bloc : construis la plus haute tour !) ---
+let tourGame = null;
+const TOUR_C = ['#ff5c7c', '#ff9f43', '#ffd93d', '#6bcb77', '#4d96ff', '#a66cff'];
+function initTourGame() {
+  jeuBulles = []; const W = gameCanvas.width;
+  tourGame = { blocs: [{ x: W / 2 - 90, w: 180 }], mobile: { x: 0, w: 180, dir: 1 }, appui: false, tombe: [], camera: 0 };
+}
+function lacherBloc() {
+  const T = tourGame; if (!T || gameOver) return;
+  const bas = T.blocs[T.blocs.length - 1], m = T.mobile;
+  const g = Math.max(m.x, bas.x), d = Math.min(m.x + m.w, bas.x + bas.w);
+  if (d - g <= 4) { perdre(3, gameCanvas.width / 2, 120); T.tombe.push({ x: m.x, w: m.w, y: 0, vy: 0, c: T.blocs.length }); T.mobile = { x: 0, w: Math.max(60, m.w), dir: 1 }; return; }
+  if (m.x < bas.x) T.tombe.push({ x: m.x, w: bas.x - m.x, y: 0, vy: 0, c: T.blocs.length });
+  if (m.x + m.w > bas.x + bas.w) T.tombe.push({ x: bas.x + bas.w, w: m.x + m.w - bas.x - bas.w, y: 0, vy: 0, c: T.blocs.length });
+  const parfait = Math.abs(m.x - bas.x) < 6;
+  T.blocs.push({ x: parfait ? bas.x : g, w: parfait ? bas.w : d - g });
+  gagner(parfait ? 3 : 1, gameCanvas.width / 2, 120);
+  if (parfait) jeuPlus('PARFAIT !', gameCanvas.width / 2, 160, '#ffffff');
+  const nb = T.blocs[T.blocs.length - 1];
+  T.mobile = { x: T.blocs.length % 2 ? 0 : gameCanvas.width - nb.w, w: nb.w, dir: T.blocs.length % 2 ? 1 : -1 };
+}
+function updateTourGame() {
+  const T = tourGame, W = gameCanvas.width;
+  const appui = gameKeysPressed.has(' ') || gameKeysPressed.has('ArrowDown');
+  if (appui && !T.appui) lacherBloc(); T.appui = appui;
+  const vit = 4 + Math.min(6, T.blocs.length * 0.35);
+  T.mobile.x += T.mobile.dir * vit;
+  if (T.mobile.x < 0) { T.mobile.x = 0; T.mobile.dir = 1; } if (T.mobile.x + T.mobile.w > W) { T.mobile.x = W - T.mobile.w; T.mobile.dir = -1; }
+  T.tombe = T.tombe.filter((b) => { b.vy += 0.6; b.y += b.vy; return b.y < 800; });
+  const cible = Math.max(0, (T.blocs.length - 8) * 34); T.camera += (cible - T.camera) * 0.1;
+}
+function drawTourGame() {
+  const T = tourGame, W = gameCanvas.width, H = gameCanvas.height, BH = 34;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#ffb88c'); f.addColorStop(1, '#ff6f91');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  jeuEmoji('☁️', 120, 90 + T.camera * 0.3 % 200, 70); jeuEmoji('☁️', W - 150, 170 + T.camera * 0.3 % 200, 60);
+  const yDe = (k) => H - 30 - (k + 1) * BH + T.camera;
+  gameCtx.fillStyle = '#6d4c41'; gameCtx.fillRect(0, H - 30 + T.camera, W, 400);
+  const bloc = (x, y, w, k) => { gameCtx.fillStyle = TOUR_C[k % TOUR_C.length]; gameCtx.beginPath(); gameCtx.roundRect(x, y, w, BH - 3, 6); gameCtx.fill(); gameCtx.fillStyle = 'rgba(255,255,255,.35)'; gameCtx.fillRect(x + 4, y + 4, Math.max(0, w - 8), 6); };
+  T.blocs.forEach((b, k) => bloc(b.x, yDe(k), b.w, k));
+  for (const b of T.tombe) bloc(b.x, yDe(b.c) + b.y, b.w, b.c);
+  bloc(T.mobile.x, yDe(T.blocs.length), T.mobile.w, T.blocs.length);
+  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 22px sans-serif'; gameCtx.textAlign = 'right'; gameCtx.fillText('🏗️ ' + (T.blocs.length - 1) + ' étages', W - 14, 30);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 11 : Oiseau Volant (Espace / clic pour battre des ailes, passe entre les arbres) ---
+let oiseauGame = null;
+function initOiseauGame() { jeuBulles = []; oiseauGame = { y: gameCanvas.height / 2, vy: 0, murs: [], appui: false, inv: 0 }; }
+function battreAiles() { if (oiseauGame && !gameOver) oiseauGame.vy = -8.5; }
+function updateOiseauGame() {
+  const O = oiseauGame, W = gameCanvas.width, H = gameCanvas.height;
+  const appui = gameKeysPressed.has(' ') || gameKeysPressed.has('ArrowUp');
+  if (appui && !O.appui) battreAiles(); O.appui = appui;
+  O.vy = Math.min(10, O.vy + 0.45); O.y += O.vy;
+  if (O.y > H - 30) { O.y = H - 30; O.vy = -7; if (O.inv === 0) { perdre(2, 150, O.y - 40); O.inv = 50; } }
+  if (O.y < 20) { O.y = 20; O.vy = 1; }
+  if (O.inv > 0) O.inv--;
+  const ecart = Math.max(170, 240 - gameFrame / 20);
+  if (gameFrame % 100 === 0) O.murs.push({ x: W + 40, trou: 90 + Math.random() * (H - 180 - ecart) + ecart / 2, ecart, vu: false });
+  O.murs = O.murs.filter((m) => {
+    m.x -= 4.5;
+    if (!m.vu && m.x < 120) { m.vu = true; gagner(1, 150, O.y - 40); }
+    if (O.inv === 0 && Math.abs(m.x - 150) < 50 && Math.abs(O.y - m.trou) > m.ecart / 2 - 22) { perdre(2, 150, O.y - 40); O.inv = 50; }
+    return m.x > -80;
+  });
+}
+function drawOiseauGame() {
+  const O = oiseauGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#7ec8ff'); f.addColorStop(1, '#fff1c1');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) jeuEmoji('☁️', ((i * 330 - gameFrame) % (W + 200) + W + 200) % (W + 200) - 100, 60 + (i * 97) % 200, 60);
+  for (const m of O.murs) {
+    gameCtx.fillStyle = '#5bb346'; gameCtx.strokeStyle = '#2e7d32'; gameCtx.lineWidth = 4;
+    const h1 = m.trou - m.ecart / 2, y2 = m.trou + m.ecart / 2;
+    gameCtx.beginPath(); gameCtx.roundRect(m.x - 34, -10, 68, h1 + 10, 10); gameCtx.fill(); gameCtx.stroke();
+    gameCtx.beginPath(); gameCtx.roundRect(m.x - 34, y2, 68, H - y2 + 10, 10); gameCtx.fill(); gameCtx.stroke();
+    jeuEmoji('🌸', m.x, h1 - 12, 26); jeuEmoji('🌼', m.x, y2 + 14, 26);
   }
-  if (!jeuDessin(6, C.px, H - 45, 90)) jeuEmoji('🧺', C.px, H - 45, 60);
+  if (!(O.inv > 0 && gameFrame % 8 < 4)) { gameCtx.save(); gameCtx.translate(150, O.y); gameCtx.rotate(Math.max(-0.5, Math.min(0.8, O.vy / 14))); jeuEmoji('🐤', 0, 0, 54, true); gameCtx.restore(); }
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 12 : Tranche les Fruits (glisse le doigt ou la souris sur les fruits, pas sur les bombes !) ---
+let fruitGame = null;
+function initFruitGame() { jeuBulles = []; fruitGame = { fruits: [], trace: [], morceaux: [], bas: false }; }
+function trancher(x, y) {
+  const F = fruitGame; if (!F || gameOver) return;
+  F.trace.push({ x, y, t: 12 });
+  F.fruits = F.fruits.filter((f) => {
+    if (Math.hypot(f.x - x, f.y - y) > 42) return true;
+    if (f.e === '💣') { perdre(5, f.x, f.y); jeuPlus('BOUM !', f.x, f.y - 30, '#ff6b6b'); }
+    else { gagner(f.e === '🍉' ? 2 : 1, f.x, f.y); F.morceaux.push({ x: f.x - 10, y: f.y, vx: -3, vy: -2, e: f.e }, { x: f.x + 10, y: f.y, vx: 3, vy: -2, e: f.e }); }
+    return false;
+  });
+}
+function updateFruitGame() {
+  const F = fruitGame, W = gameCanvas.width, H = gameCanvas.height;
+  if (gameFrame % Math.max(22, 45 - Math.floor(gameFrame / 150)) === 0) {
+    const n = 1 + (Math.random() < 0.35 ? 1 : 0);
+    for (let k = 0; k < n; k++) F.fruits.push({ x: 120 + Math.random() * (W - 240), y: H + 30, vx: (Math.random() - 0.5) * 5, vy: -(14 + Math.random() * 4) * Math.sqrt(H / 700), e: Math.random() < 0.15 ? '💣' : auHasard(['🍉', '🍎', '🍊', '🍌', '🍍', '🍓', '🥝', '🍑']), r: 0 });
+  }
+  const gr = 0.32 * Math.sqrt(H / 700);
+  F.fruits = F.fruits.filter((f) => { f.x += f.vx; f.y += f.vy; f.vy += gr; f.r += 0.05; return f.y < H + 60; });
+  F.morceaux = F.morceaux.filter((m) => { m.x += m.vx; m.y += m.vy; m.vy += gr; return m.y < H + 60; });
+  F.trace = F.trace.filter((p) => --p.t > 0);
+}
+function drawFruitGame() {
+  const F = fruitGame, W = gameCanvas.width, H = gameCanvas.height;
+  gameCtx.fillStyle = '#6d4c2f'; gameCtx.fillRect(0, 0, W, H);
+  gameCtx.strokeStyle = '#5a3d24'; gameCtx.lineWidth = 3;
+  for (let y = 60; y < H; y += 80) { gameCtx.beginPath(); gameCtx.moveTo(0, y); gameCtx.lineTo(W, y); gameCtx.stroke(); }
+  for (const f of F.fruits) { gameCtx.save(); gameCtx.translate(f.x, f.y); gameCtx.rotate(f.r); jeuEmoji(f.e, 0, 0, 62); gameCtx.restore(); }
+  for (const m of F.morceaux) { gameCtx.globalAlpha = 0.6; jeuEmoji(m.e, m.x, m.y, 40); gameCtx.globalAlpha = 1; }
+  if (F.trace.length > 1) {
+    gameCtx.strokeStyle = '#fff'; gameCtx.lineWidth = 6; gameCtx.lineCap = 'round'; gameCtx.shadowColor = '#9fd8ff'; gameCtx.shadowBlur = 12;
+    gameCtx.beginPath(); F.trace.forEach((p, i) => (i ? gameCtx.lineTo(p.x, p.y) : gameCtx.moveTo(p.x, p.y))); gameCtx.stroke(); gameCtx.shadowBlur = 0;
+  }
+  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 16px sans-serif'; gameCtx.textAlign = 'right'; gameCtx.fillText('Glisse sur les fruits, pas sur les 💣 !', W - 14, 28);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 13 : Memory des Animaux (retourne 2 cartes pareilles) ---
+let memoGame = null;
+function nouvellesCartes(M) {
+  const animaux = ['🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐧', '🦄', '🐙', '🐢', '🐝'].sort(() => Math.random() - 0.5).slice(0, 8);
+  M.cartes = [...animaux, ...animaux].sort(() => Math.random() - 0.5).map((e) => ({ e, vue: false, trouvee: false }));
+  M.choix = []; M.attente = 0;
+}
+function initMemoGame() { jeuBulles = []; memoGame = {}; nouvellesCartes(memoGame); }
+function carteRect(i) {
+  const W = gameCanvas.width, H = gameCanvas.height, t = Math.min((W - 80) / 4, (H - 80) / 4) - 12;
+  const c = i % 4, r = Math.floor(i / 4); return { x: W / 2 - 2 * (t + 12) + c * (t + 12) + 6, y: 50 + r * (t + 12), t };
+}
+function toucherCarte(x, y) {
+  const M = memoGame; if (!M || gameOver || M.attente > 0) return;
+  M.cartes.forEach((c, i) => {
+    const r = carteRect(i); if (c.vue || c.trouvee || x < r.x || x > r.x + r.t || y < r.y || y > r.y + r.t || M.choix.length >= 2) return;
+    c.vue = true; M.choix.push(i);
+    if (M.choix.length === 2) {
+      const [a, b] = M.choix.map((k) => M.cartes[k]);
+      if (a.e === b.e) { a.trouvee = b.trouvee = true; M.choix = []; gagner(3, r.x + r.t / 2, r.y); }
+      else M.attente = 40;
+    }
+  });
+}
+function updateMemoGame() {
+  const M = memoGame;
+  if (M.attente > 0 && --M.attente === 0) { M.choix.forEach((k) => (M.cartes[k].vue = false)); M.choix = []; }
+  if (M.cartes.every((c) => c.trouvee)) { gagner(5, gameCanvas.width / 2, gameCanvas.height / 2); nouvellesCartes(M); }
+}
+function drawMemoGame() {
+  const M = memoGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, W, H); f.addColorStop(0, '#4facfe'); f.addColorStop(1, '#7b5cff');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  M.cartes.forEach((c, i) => {
+    const r = carteRect(i); const face = c.vue || c.trouvee;
+    gameCtx.fillStyle = c.trouvee ? '#c8f7c5' : face ? '#fff' : '#ffb84d';
+    gameCtx.beginPath(); gameCtx.roundRect(r.x, r.y, r.t, r.t, 14); gameCtx.fill();
+    gameCtx.strokeStyle = 'rgba(0,0,0,.15)'; gameCtx.lineWidth = 3; gameCtx.stroke();
+    if (face) jeuEmoji(c.e, r.x + r.t / 2, r.y + r.t / 2, r.t * 0.6);
+    else { gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold ' + Math.round(r.t * 0.4) + 'px sans-serif'; gameCtx.textAlign = 'center'; gameCtx.textBaseline = 'middle'; gameCtx.fillText('?', r.x + r.t / 2, r.y + r.t / 2); }
+  });
   gameCtx.textBaseline = 'alphabetic';
   jeuDessineBulles(); gameDrawScore();
 }

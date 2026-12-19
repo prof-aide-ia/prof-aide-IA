@@ -1535,13 +1535,19 @@ canvas#tableau {
 .game-play-screen[data-game="stars"] .game-touch-fire,
 .game-play-screen[data-game="snake"] .game-touch-fire { visibility: hidden; }
 .game-play-screen[data-game="balloons"] .game-touch-pad { display: none; }
+.game-play-screen[data-game="taupe"] .game-touch-pad { display: none; }
+.game-play-screen[data-game="memo"] .game-touch-pad,
+.game-play-screen[data-game="fruits"] .game-touch-pad { display: none; }
+.game-play-screen[data-game="fruits"] #gameCanvas { touch-action: none; }
+.game-play-screen[data-game="oiseau"] .game-touch-arrows { visibility: hidden; }
+.game-play-screen[data-game="tour"] .game-touch-arrows { visibility: hidden; }
+.game-play-screen[data-game="course"] .game-touch-arrows [data-key="ArrowUp"],
+.game-play-screen[data-game="course"] .game-touch-arrows [data-key="ArrowDown"],
+.game-play-screen[data-game="course"] .game-touch-fire { visibility: hidden; }
 .game-play-screen[data-game="saut"] .game-touch-arrows [data-key="ArrowLeft"],
 .game-play-screen[data-game="saut"] .game-touch-arrows [data-key="ArrowRight"],
 .game-play-screen[data-game="saut"] .game-touch-arrows [data-key="ArrowDown"],
 .game-play-screen[data-game="brique"] .game-touch-arrows [data-key="ArrowDown"],
-.game-play-screen[data-game="calcul"] .game-touch-arrows [data-key="ArrowUp"],
-.game-play-screen[data-game="calcul"] .game-touch-arrows [data-key="ArrowDown"],
-.game-play-screen[data-game="calcul"] .game-touch-fire,
 .game-play-screen[data-game="plongee"] .game-touch-arrows [data-key="ArrowLeft"],
 .game-play-screen[data-game="plongee"] .game-touch-arrows [data-key="ArrowRight"],
 .game-play-screen[data-game="plongee"] .game-touch-fire { visibility: hidden; }
