@@ -798,6 +798,13 @@ function videoTropDure(titre, grade) {
   if (k <= 8) return lycee.test(T); // college
   return false;
 }
+// La video parle-t-elle vraiment du sujet ? (le titre peut etre traduit en anglais par YouTube)
+const SUJET_EN = { geometrie: 'geometry', fractions: 'fraction', fraction: 'fraction', conjugaison: 'conjugat', grammaire: 'grammar', histoire: 'history', geographie: 'geograph', orthographe: 'spelling', anglais: 'english', sciences: 'science', multiplication: 'multipl', division: 'divis', addition: 'addition', soustraction: 'subtract', vocabulaire: 'vocabular', mesures: 'measur', algebre: 'algebra', echecs: 'chess', musique: 'music', physique: 'physic', chimie: 'chemi' };
+function videoDuSujet(titre, sujet) {
+  const sans = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const T = sans(titre); const mots = sans(sujet).split(/[^a-z0-9]+/).filter((m) => m.length > 3);
+  return mots.some((m) => T.includes(m.replace(/s$/, '')) || (SUJET_EN[m] && T.includes(SUJET_EN[m])));
+}
 function videoPourAge(it, grade) {
   const T = (it.title || '') + ' ' + (it.channelTitle || '');
   let s = 0;
@@ -832,7 +839,7 @@ app.post('/api/video-search', async (req, res) => {
     }
 
     // On privilegie une video de Lumni (chaine educative officielle) si elle apparait dans les resultats
-    const chosen = items.map((it, i) => ({ it, s: videoPourAge(it, grade) - i * 0.6 })).sort((a, b) => b.s - a.s)[0].it;
+    const chosen = items.map((it, i) => ({ it, s: videoPourAge(it, grade) + (videoDuSujet(it.title, subject) ? 2 : 0) - i * 0.6 })).sort((a, b) => b.s - a.s)[0].it;
 
     res.json({ videoId: chosen.id, title: chosen.title || '', sport: verdict.sport });
   } catch (err) {
