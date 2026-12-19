@@ -1540,6 +1540,15 @@ canvas#tableau {
 .game-play-screen[data-game="fruits"] .game-touch-pad { display: none; }
 .game-play-screen[data-game="fruits"] #gameCanvas { touch-action: none; }
 .game-play-screen[data-game="oiseau"] .game-touch-arrows { visibility: hidden; }
+.game-play-screen[data-game="jongle"] .game-touch-pad { display: none; }
+.game-play-screen[data-game="pong"] #gameCanvas { touch-action: none; }
+.game-play-screen[data-game="pong"] .game-touch-arrows [data-key="ArrowLeft"],
+.game-play-screen[data-game="pong"] .game-touch-arrows [data-key="ArrowRight"],
+.game-play-screen[data-game="pong"] .game-touch-fire,
+.game-play-screen[data-game="ski"] .game-touch-arrows [data-key="ArrowUp"],
+.game-play-screen[data-game="ski"] .game-touch-arrows [data-key="ArrowDown"],
+.game-play-screen[data-game="ski"] .game-touch-fire,
+.game-play-screen[data-game="peche"] .game-touch-arrows [data-key="ArrowUp"] { visibility: hidden; }
 .game-play-screen[data-game="tour"] .game-touch-arrows { visibility: hidden; }
 .game-play-screen[data-game="course"] .game-touch-arrows [data-key="ArrowUp"],
 .game-play-screen[data-game="course"] .game-touch-arrows [data-key="ArrowDown"],

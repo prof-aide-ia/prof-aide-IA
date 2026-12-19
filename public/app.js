@@ -3540,6 +3540,10 @@ const GAMES = [
   { key: 'plongee', icon: '🐠', title: 'Plongée', desc: 'Ramasse les coquillages et les diamants, et évite les requins !', controls: '↑ ↓', gradient: 'linear-gradient(135deg, #2fb7e8, #0b4f8a)' },
   { key: 'course', icon: '🏎️', title: 'Course de Voitures', desc: 'Change de voie, évite les voitures et attrape les pièces ! ⚡ = turbo', controls: '← →', gradient: 'linear-gradient(135deg, #ff7043, #d84315)' },
   { key: 'taupe', icon: '🐹', title: 'Tape-Taupe', desc: 'Tape les taupes avant qu\'elles se cachent… mais pas les lapins !', controls: '🖱️ / toucher', gradient: 'linear-gradient(135deg, #8fd16a, #3f8a1f)' },
+  { key: 'pong', icon: '🏓', title: 'Ping-Pong', desc: 'Renvoie la balle et marque contre le robot !', controls: '↑ ↓ / doigt', gradient: 'linear-gradient(135deg, #2ecc71, #1e7b4f)' },
+  { key: 'peche', icon: '🎣', title: 'Pêche', desc: 'Lance ton hameçon et attrape les poissons… pas les bottes !', controls: '← → et Espace / clic', gradient: 'linear-gradient(135deg, #29a8e0, #0a3d6b)' },
+  { key: 'jongle', icon: '⚽', title: 'Jongle', desc: 'Touche le ballon pour qu\'il ne tombe jamais par terre !', controls: '🖱️ / toucher', gradient: 'linear-gradient(135deg, #5ec8ff, #43a047)' },
+  { key: 'ski', icon: '⛷️', title: 'Descente à Ski', desc: 'Passe entre les drapeaux et évite les sapins !', controls: '← →', gradient: 'linear-gradient(135deg, #9fd8ff, #5a7a99)' },
   { key: 'oiseau', icon: '🐤', title: 'Oiseau Volant', desc: 'Bats des ailes pour passer entre les arbres sans les toucher !', controls: 'Espace / clic', gradient: 'linear-gradient(135deg, #7ec8ff, #f7b733)' },
   { key: 'fruits', icon: '🍉', title: 'Tranche les Fruits', desc: 'Glisse sur les fruits pour les couper… mais pas sur les bombes !', controls: '🖱️ / doigt', gradient: 'linear-gradient(135deg, #ff6a6a, #7a4a2a)' },
   { key: 'memo', icon: '🃏', title: 'Memory des Animaux', desc: 'Retourne les cartes et trouve les paires d\'animaux !', controls: '🖱️ / toucher', gradient: 'linear-gradient(135deg, #4facfe, #7b5cff)' },
@@ -3658,14 +3662,18 @@ gameCanvas.addEventListener('pointerdown', (e) => {
   if (activeGame === 'taupe') { const p = gameCanvasPos(e); taperTaupe(p.x, p.y); }
   else if (activeGame === 'tour') lacherBloc();
   else if (activeGame === 'oiseau') battreAiles();
+  else if (activeGame === 'peche') lancerLigne();
+  else if (activeGame === 'jongle') { const p = gameCanvasPos(e); taperBallon(p.x, p.y); }
+  else if (activeGame === 'pong') pongGame.doigt = gameCanvasPos(e).y;
   else if (activeGame === 'memo') { const p = gameCanvasPos(e); toucherCarte(p.x, p.y); }
   else if (activeGame === 'fruits') { fruitGame.bas = true; const p = gameCanvasPos(e); trancher(p.x, p.y); }
 });
 gameCanvas.addEventListener('pointermove', (e) => {
+  if (activeGame === 'pong' && pongGame && (e.buttons || e.pointerType !== 'mouse')) { pongGame.doigt = gameCanvasPos(e).y; return; }
   if (activeGame !== 'fruits' || !fruitGame) return;
   const p = gameCanvasPos(e); trancher(p.x, p.y);
 });
-window.addEventListener('pointerup', () => { if (fruitGame) fruitGame.bas = false; });
+window.addEventListener('pointerup', () => { if (fruitGame) fruitGame.bas = false; if (pongGame) pongGame.doigt = null; });
 
 gameCanvas.addEventListener('click', (e) => {
   if (activeGame !== 'balloons' || gameOver) return;
@@ -3743,6 +3751,10 @@ function initGame(key) {
   else if (key === 'oiseau') initOiseauGame();
   else if (key === 'fruits') initFruitGame();
   else if (key === 'memo') initMemoGame();
+  else if (key === 'pong') initPongGame();
+  else if (key === 'peche') initPecheGame();
+  else if (key === 'jongle') initJongleGame();
+  else if (key === 'ski') initSkiGame();
 }
 function updateGame(key) {
   if (key === 'stars') updateStarGame();
@@ -3758,6 +3770,10 @@ function updateGame(key) {
   else if (key === 'oiseau') updateOiseauGame();
   else if (key === 'fruits') updateFruitGame();
   else if (key === 'memo') updateMemoGame();
+  else if (key === 'pong') updatePongGame();
+  else if (key === 'peche') updatePecheGame();
+  else if (key === 'jongle') updateJongleGame();
+  else if (key === 'ski') updateSkiGame();
 }
 // Skin choisi dans la boutique (sinon l'apparence normale)
 function skin(k, d) { const v = window.skinsChoisis && window.skinsChoisis[k]; return v || d; }
@@ -3800,6 +3816,10 @@ function drawGame(key) {
   else if (key === 'oiseau') drawOiseauGame();
   else if (key === 'fruits') drawFruitGame();
   else if (key === 'memo') drawMemoGame();
+  else if (key === 'pong') drawPongGame();
+  else if (key === 'peche') drawPecheGame();
+  else if (key === 'jongle') drawJongleGame();
+  else if (key === 'ski') drawSkiGame();
 }
 
 // ===================== Les nouveaux jeux =====================
@@ -4225,6 +4245,139 @@ function drawMemoGame() {
     else { gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold ' + Math.round(r.t * 0.4) + 'px sans-serif'; gameCtx.textAlign = 'center'; gameCtx.textBaseline = 'middle'; gameCtx.fillText('?', r.x + r.t / 2, r.y + r.t / 2); }
   });
   gameCtx.textBaseline = 'alphabetic';
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 14 : Ping-Pong contre le robot (fleches haut/bas ou glisse le doigt) ---
+let pongGame = null;
+function initPongGame() { jeuBulles = []; const H = gameCanvas.height; pongGame = { y: H / 2, ry: H / 2, bx: 0, by: 0, vx: 0, vy: 0, attente: 40, vit: 7, doigt: null }; }
+function updatePongGame() {
+  const P = pongGame, W = gameCanvas.width, H = gameCanvas.height, PH = 110;
+  if (gameKeysPressed.has('ArrowUp')) P.y -= 9;
+  if (gameKeysPressed.has('ArrowDown')) P.y += 9;
+  if (P.doigt != null) P.y += (P.doigt - P.y) * 0.35;
+  P.y = Math.max(PH / 2, Math.min(H - PH / 2, P.y));
+  if (P.attente > 0) { P.bx = W / 2; P.by = H / 2; if (--P.attente === 0) { const a = (Math.random() - 0.5) * 0.8; const d = Math.random() < 0.5 ? -1 : 1; P.vx = Math.cos(a) * P.vit * d; P.vy = Math.sin(a) * P.vit; } return; }
+  P.ry += Math.max(-5.2, Math.min(5.2, P.by - P.ry)); // le robot n'est pas trop fort
+  P.bx += P.vx; P.by += P.vy;
+  if (P.by < 10 || P.by > H - 10) { P.vy = -P.vy; P.by = Math.max(10, Math.min(H - 10, P.by)); }
+  const tape = (py, cote) => { const k = (P.by - py) / (PH / 2); P.vit = Math.min(15, P.vit + 0.4); const a = k * 0.9; P.vx = Math.cos(a) * P.vit * cote; P.vy = Math.sin(a) * P.vit; };
+  if (P.vx < 0 && P.bx < 50 && P.bx > 25 && Math.abs(P.by - P.y) < PH / 2 + 10) { tape(P.y, 1); gagner(1, 60, P.y - 70); }
+  if (P.vx > 0 && P.bx > W - 50 && P.bx < W - 25 && Math.abs(P.by - P.ry) < PH / 2 + 10) tape(P.ry, -1);
+  if (P.bx < -20) { perdre(2, 80, H / 2); P.vit = 7; P.attente = 50; }
+  if (P.bx > W + 20) { gagner(5, W - 80, H / 2); jeuPlus('BUT !', W / 2, H / 2 - 40, '#fff'); P.vit = 7; P.attente = 50; }
+}
+function drawPongGame() {
+  const P = pongGame, W = gameCanvas.width, H = gameCanvas.height, PH = 110;
+  gameCtx.fillStyle = '#1e7b4f'; gameCtx.fillRect(0, 0, W, H);
+  gameCtx.strokeStyle = 'rgba(255,255,255,.8)'; gameCtx.lineWidth = 4; gameCtx.strokeRect(8, 8, W - 16, H - 16);
+  gameCtx.setLineDash([14, 12]); gameCtx.beginPath(); gameCtx.moveTo(W / 2, 8); gameCtx.lineTo(W / 2, H - 8); gameCtx.stroke(); gameCtx.setLineDash([]);
+  gameCtx.fillStyle = '#ffd54a'; gameCtx.beginPath(); gameCtx.roundRect(24, P.y - PH / 2, 18, PH, 9); gameCtx.fill();
+  gameCtx.fillStyle = '#ff6b6b'; gameCtx.beginPath(); gameCtx.roundRect(W - 42, P.ry - PH / 2, 18, PH, 9); gameCtx.fill();
+  jeuEmoji('🤖', W - 33, P.ry - PH / 2 - 22, 30);
+  gameCtx.fillStyle = '#fff'; gameCtx.beginPath(); gameCtx.arc(P.bx, P.by, 11, 0, Math.PI * 2); gameCtx.fill();
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 15 : Peche (fleches gauche/droite pour le bateau, Espace ou clic pour lancer l'hamecon) ---
+let pecheGame = null;
+function initPecheGame() { jeuBulles = []; pecheGame = { x: gameCanvas.width / 2, ligne: 0, etat: 'haut', prise: null, poissons: [], appui: false }; }
+function lancerLigne() { const P = pecheGame; if (P && !gameOver && P.etat === 'haut') P.etat = 'descend'; }
+function updatePecheGame() {
+  const P = pecheGame, W = gameCanvas.width, H = gameCanvas.height, eau = 130;
+  if (P.etat === 'haut') { if (gameKeysPressed.has('ArrowLeft')) P.x -= 7; if (gameKeysPressed.has('ArrowRight')) P.x += 7; }
+  P.x = Math.max(60, Math.min(W - 60, P.x));
+  const appui = gameKeysPressed.has(' ') || gameKeysPressed.has('ArrowDown'); if (appui && !P.appui) lancerLigne(); P.appui = appui;
+  if (P.etat === 'descend') { P.ligne += 7; if (P.ligne > H - eau - 20) P.etat = 'monte'; }
+  if (P.etat === 'monte') { P.ligne -= P.prise ? 6 : 9; if (P.ligne <= 0) { P.ligne = 0; P.etat = 'haut'; if (P.prise) { const v = P.prise.v; if (v < 0) perdre(-v, P.x, eau - 40); else gagner(v, P.x, eau - 40); P.prise = null; } } }
+  if (gameFrame % 40 === 0 && P.poissons.length < 9) {
+    const r = Math.random(); const d = Math.random() < 0.5 ? 1 : -1;
+    const sorte = r < 0.1 ? ['🐙', 5] : r < 0.25 ? ['🐡', 3] : r < 0.4 ? ['👢', -1] : r < 0.7 ? ['🐟', 1] : ['🐠', 2];
+    P.poissons.push({ x: d > 0 ? -40 : W + 40, y: eau + 60 + Math.random() * (H - eau - 110), d, v: sorte[1], e: sorte[0], vit: 1.5 + Math.random() * 2.5 });
+  }
+  const hy = eau + P.ligne;
+  P.poissons = P.poissons.filter((f) => {
+    f.x += f.d * f.vit;
+    if (!P.prise && P.etat !== 'haut' && Math.hypot(f.x - P.x, f.y - hy) < 34) { P.prise = f; P.etat = 'monte'; return false; }
+    return f.x > -60 && f.x < W + 60;
+  });
+}
+function drawPecheGame() {
+  const P = pecheGame, W = gameCanvas.width, H = gameCanvas.height, eau = 130;
+  const ciel = gameCtx.createLinearGradient(0, 0, 0, eau); ciel.addColorStop(0, '#ffcf8b'); ciel.addColorStop(1, '#ffe9c7');
+  gameCtx.fillStyle = ciel; gameCtx.fillRect(0, 0, W, eau);
+  jeuEmoji('🌅', W - 80, 50, 50);
+  const mer = gameCtx.createLinearGradient(0, eau, 0, H); mer.addColorStop(0, '#29a8e0'); mer.addColorStop(1, '#0a3d6b');
+  gameCtx.fillStyle = mer; gameCtx.fillRect(0, eau, W, H - eau);
+  gameCtx.fillStyle = '#e8c27a'; gameCtx.fillRect(0, H - 25, W, 25);
+  for (let x = 20; x < W; x += 110) jeuEmoji(x % 220 ? '🪸' : '🌿', x, H - 30, 34);
+  for (const f of P.poissons) jeuEmoji(f.e, f.x, f.y, 44, f.d > 0 && f.e !== '👢');
+  const hy = eau + P.ligne;
+  gameCtx.strokeStyle = '#333'; gameCtx.lineWidth = 2; gameCtx.beginPath(); gameCtx.moveTo(P.x + 30, eau - 50); gameCtx.lineTo(P.x, hy); gameCtx.stroke();
+  if (P.prise) jeuEmoji(P.prise.e, P.x, hy + 16, 44); else jeuEmoji('🪝', P.x, hy + 8, 26);
+  jeuEmoji('🚣', P.x, eau - 22, 64);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 16 : Jongle (clique ou touche le ballon pour qu'il ne tombe pas) ---
+let jongleGame = null;
+function initJongleGame() { jeuBulles = []; jongleGame = { x: gameCanvas.width / 2, y: gameCanvas.height / 3, vx: 0, vy: 0, r: 0, combo: 0 }; }
+function taperBallon(x, y) {
+  const J = jongleGame; if (!J || gameOver) return;
+  if (Math.hypot(x - J.x, y - J.y) > 75) return;
+  J.vy = -13 * Math.sqrt(gameCanvas.height / 700); J.vx = (J.x - x) * 0.18 + (Math.random() - 0.5) * 3; J.combo++;
+  gagner(J.combo >= 10 ? 2 : 1, J.x, J.y - 50);
+}
+function updateJongleGame() {
+  const J = jongleGame, W = gameCanvas.width, H = gameCanvas.height;
+  J.vy += 0.38 * Math.sqrt(H / 700); J.x += J.vx; J.y += J.vy; J.r += J.vx * 0.03;
+  if (J.x < 40 || J.x > W - 40) { J.vx = -J.vx; J.x = Math.max(40, Math.min(W - 40, J.x)); }
+  if (J.y > H - 45) { J.y = H - 45; J.vy = -6; J.vx *= 0.5; if (J.combo > 0) perdre(2, J.x, J.y - 50); J.combo = 0; }
+}
+function drawJongleGame() {
+  const J = jongleGame, W = gameCanvas.width, H = gameCanvas.height;
+  const f = gameCtx.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#5ec8ff'); f.addColorStop(1, '#bfeaff');
+  gameCtx.fillStyle = f; gameCtx.fillRect(0, 0, W, H);
+  gameCtx.fillStyle = '#4caf50'; gameCtx.fillRect(0, H - 25, W, 25);
+  gameCtx.fillStyle = 'rgba(0,0,0,.18)'; gameCtx.beginPath(); gameCtx.ellipse(J.x, H - 22, 30 * (0.5 + J.y / H), 6, 0, 0, Math.PI * 2); gameCtx.fill();
+  gameCtx.save(); gameCtx.translate(J.x, J.y); gameCtx.rotate(J.r); jeuEmoji('⚽', 0, 0, 80); gameCtx.restore();
+  gameCtx.fillStyle = '#fff'; gameCtx.font = 'bold 26px sans-serif'; gameCtx.textAlign = 'center';
+  gameCtx.fillText(J.combo ? 'Combo : ' + J.combo : 'Touche le ballon !', W / 2, 50);
+  jeuDessineBulles(); gameDrawScore();
+}
+
+// --- Jeu 17 : Descente a Ski (fleches gauche/droite : passe entre les drapeaux, evite les sapins) ---
+let skiGame = null;
+function initSkiGame() { jeuBulles = []; skiGame = { x: gameCanvas.width / 2, vx: 0, choses: [], inv: 0, traces: [] }; }
+function updateSkiGame() {
+  const S = skiGame, W = gameCanvas.width, H = gameCanvas.height, sy = 140;
+  if (gameKeysPressed.has('ArrowLeft')) S.vx -= 0.9;
+  if (gameKeysPressed.has('ArrowRight')) S.vx += 0.9;
+  S.vx *= 0.88; S.x = Math.max(30, Math.min(W - 30, S.x + S.vx));
+  if (S.inv > 0) S.inv--;
+  const vit = 5 + Math.min(6, gameFrame / 350);
+  if (gameFrame % 70 === 0) S.choses.push({ porte: true, x: 120 + Math.random() * (W - 240), y: H + 30, vu: false });
+  if (gameFrame % 22 === 0) S.choses.push({ porte: false, x: Math.random() * W, y: H + 30, e: Math.random() < 0.8 ? '🌲' : '🪨' });
+  S.traces.push({ x: S.x, y: sy + 20 }); S.traces.forEach((p) => (p.y -= vit)); S.traces = S.traces.filter((p) => p.y > -10);
+  S.choses = S.choses.filter((c) => {
+    c.y -= vit;
+    if (c.porte && !c.vu && c.y < sy) { c.vu = true; if (Math.abs(S.x - c.x) < 70) gagner(2, S.x, sy - 40); }
+    if (!c.porte && S.inv === 0 && Math.abs(c.x - S.x) < 28 && Math.abs(c.y - sy) < 30) { perdre(3, S.x, sy - 40); S.inv = 60; }
+    return c.y > -50;
+  });
+}
+function drawSkiGame() {
+  const S = skiGame, W = gameCanvas.width, H = gameCanvas.height, sy = 140;
+  gameCtx.fillStyle = '#f4fbff'; gameCtx.fillRect(0, 0, W, H);
+  gameCtx.strokeStyle = 'rgba(120,160,200,.45)'; gameCtx.lineWidth = 3;
+  if (S.traces.length > 1) { gameCtx.beginPath(); S.traces.forEach((p, i) => (i ? gameCtx.lineTo(p.x, p.y) : gameCtx.moveTo(p.x, p.y))); gameCtx.stroke(); }
+  for (const c of S.choses) {
+    if (c.porte) { jeuEmoji('🚩', c.x - 70, c.y, 34); jeuEmoji('🚩', c.x + 70, c.y, 34); if (!c.vu) { gameCtx.strokeStyle = 'rgba(255,80,80,.35)'; gameCtx.setLineDash([6, 6]); gameCtx.beginPath(); gameCtx.moveTo(c.x - 60, c.y + 10); gameCtx.lineTo(c.x + 60, c.y + 10); gameCtx.stroke(); gameCtx.setLineDash([]); } }
+    else jeuEmoji(c.e, c.x, c.y, c.e === '🌲' ? 52 : 36);
+  }
+  if (!(S.inv > 0 && gameFrame % 8 < 4)) { gameCtx.save(); gameCtx.translate(S.x, sy); gameCtx.rotate(-S.vx * 0.05); jeuEmoji('⛷️', 0, 0, 56, S.vx > 0); gameCtx.restore(); }
+  gameCtx.fillStyle = '#5a7a99'; gameCtx.font = 'bold 16px sans-serif'; gameCtx.textAlign = 'right'; gameCtx.fillText('Passe entre les 🚩 !', W - 14, 28);
+  gameCtx.fillStyle = 'rgba(30,50,80,.75)'; gameCtx.beginPath(); gameCtx.roundRect(6, 8, 110, 34, 17); gameCtx.fill();
   jeuDessineBulles(); gameDrawScore();
 }
 
