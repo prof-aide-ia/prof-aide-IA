@@ -2089,7 +2089,8 @@ function renderTopicList(container, query, onPick) {
     : translatedTopics;
 
   container.innerHTML = '';
-  const limited = matches.slice(0, 60);
+  // Sans recherche on montre TOUTES les matieres (sinon Echecs, Cuisine, Dinosaures... etaient cachees)
+  const limited = q ? matches.slice(0, 60) : matches;
 
   // Si l'eleve a tape un theme qui n'est pas dans la liste (ou meme un theme different
   // de ce qu'il a trouve), il peut quand meme travailler dessus avec un theme personnalise.
